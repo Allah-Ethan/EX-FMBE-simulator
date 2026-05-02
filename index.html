@@ -1,2265 +1,1558 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>EX fmbe模拟器</title>
-<style>
-/* ========== 批量修改三列布局 ========== */
-.batch-three-columns { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; }
-.batch-column { flex: 1; min-width: 200px; background: transparent; border-radius: 12px; }
-.batch-column-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; padding-left: 10px; border-left: 4px solid #3b82f6; color: #60a5fa; }
-body.light-mode .batch-column-title { color: #1e293b; border-left-color: #3b82f6; }
-@media (max-width: 768px) { .batch-three-columns { flex-direction: column; gap: 16px; } .batch-column { width: 100%; } }
-.batch-control-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.batch-control-row label {
-    width: 50px;
-    font-size: 12px;
-    color: #cbd5e6;   /* 深色模式浅色文字 */
+<html>
+ <head></head>
+ <body>
+  <title>FMBE 编辑器</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+      :root {
+        --bg-primary: #1a1a1a;
+        --bg-secondary: #2a2a2a;
+        --bg-tertiary: #3a3a3a;
+        --text-primary: #e0e0e0;
+        --text-secondary: #b0b0b0;
+        --text-tertiary: #808080;
+        --border-color: #555555;
+        --border-light: #444444;
+        --accent-primary: #4a6a7a;
+        --accent-secondary: #6a4a5a;
+        --accent-success: #4a7a5a;
+        --accent-danger: #7a4a4a;
+        --accent-warning: #7a6a4a;
+        --code-bg: #1a1a1a;
+        --code-text: #4ade80;
+        --preview-bg: #3a3a3a;
+        --grid-color: rgba(255,255,255,0.3);
+        --axis-x: #ff4444;
+        --axis-y: #44ff44;
+        --axis-z: #4444ff;
+      }
+
+      .welcome-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        padding: 24px;
+        max-width: 500px;
+        width: 90%;
+        z-index: 1000;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      }
+
+      .welcome-modal-content {
+        margin-bottom: 20px;
+      }
+
+      .welcome-modal p {
+        margin-bottom: 12px;
+        line-height: 1.6;
+      }
+
+      .welcome-modal ul {
+        margin-left: 24px;
+        margin-bottom: 20px;
+      }
+
+      .welcome-modal li {
+        margin-bottom: 8px;
+      }
+
+      .welcome-modal button {
+        background: var(--accent-primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: background 0.2s ease;
+      }
+
+      .welcome-modal button:hover {
+        background: #5a7a8a;
+      }
+
+      [data-theme="light"] {
+        --bg-primary: #fdf8f0;
+        --bg-secondary: #fffaf0;
+        --bg-tertiary: #f5efe5;
+        --text-primary: #333333;
+        --text-secondary: #666666;
+        --text-tertiary: #999999;
+        --border-color: #8b7355;
+        --border-light: #d4c4a8;
+        --accent-primary: #5a7a8a;
+        --accent-secondary: #7a5a6a;
+        --accent-success: #5a8a6a;
+        --accent-danger: #8a5a5a;
+        --accent-warning: #8a7a5a;
+        --code-bg: #2a2a2a;
+        --code-text: #4ade80;
+        --preview-bg: #f0f0f0;
+        --grid-color: rgba(0,0,0,0.2);
+        --axis-x: #cc0000;
+        --axis-y: #00cc00;
+        --axis-z: #0000cc;
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      html, body {
+        min-height: 100%;
+        overflow-x: hidden;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      .tab-bar {
+        display: flex;
+        background: var(--bg-secondary);
+        border-bottom: 2px solid var(--border-color);
+        overflow-x: auto;
+        flex-shrink: 0;
+        -webkit-overflow-scrolling: touch;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .tab-bar::-webkit-scrollbar { display: none; }
+
+      .tab {
+        padding: 12px 16px;
+        cursor: pointer;
+        background: var(--bg-secondary);
+        color: var(--text-secondary);
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .tab:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+      .tab.active { background: var(--accent-primary); color: white; }
+
+      .main-content {
+        flex: 1;
+        padding: 12px;
+        padding-bottom: 100px;
+      }
+
+      .preview-section {
+        position: relative;
+        margin-bottom: 16px;
+        border: 3px solid var(--border-color);
+        background: var(--preview-bg);
+      }
+
+      .preview-section.fixed {
+        position: sticky;
+        top: 49px;
+        z-index: 50;
+        margin-bottom: 16px;
+      }
+
+      #canvas {
+        width: 100%;
+        height: 300px;
+        display: block;
+        background: var(--preview-bg);
+        touch-action: none;
+      }
+
+      @media (max-width: 640px) {
+        #canvas { height: 250px; }
+      }
+
+      .view-mode-controls {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        display: flex;
+        gap: 4px;
+      }
+
+      .view-mode-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 0;
+      }
+
+      .view-mode-btn:hover { background: var(--bg-tertiary); }
+      .view-mode-btn.active { background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+
+      .page-content { 
+        display: none; 
+        padding-top: 8px; 
+        opacity: 0; 
+        transform: translateY(10px); 
+        transition: opacity 0.2s ease, transform 0.2s ease; 
+      }
+      .page-content.active { 
+        display: block; 
+        opacity: 1; 
+        transform: translateY(0); 
+      }
+      /* 无动画的快速切换 */
+      .page-content.no-anim { 
+        transition: none; 
+        opacity: 1 !important; 
+        transform: none !important; 
+      }
+
+      .panel {
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        margin-bottom: 16px;
+      }
+
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        background: var(--bg-tertiary);
+        border-bottom: 2px solid var(--border-color);
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .panel-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .panel-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .panel-body { padding: 16px; }
+
+
+
+      /* 滑动条容器 - 独立滚动 */
+      .sliders-container {
+        max-height: 400px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border: 2px solid var(--border-light);
+        padding: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .sliders-container::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .sliders-container::-webkit-scrollbar-track {
+        background: var(--bg-tertiary);
+      }
+
+      .sliders-container::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+      }
+
+      .btn {
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 2px solid transparent;
+        border-radius: 0;
+      }
+
+      .btn-primary { background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+      .btn-primary:hover { filter: brightness(1.1); }
+      .btn-secondary { background: var(--accent-secondary); color: white; border-color: var(--accent-secondary); }
+      .btn-success { background: var(--accent-success); color: white; border-color: var(--accent-success); }
+      .btn-danger { background: var(--accent-danger); color: white; border-color: var(--accent-danger); }
+      .btn-warning { background: var(--accent-warning); color: white; border-color: var(--accent-warning); }
+      .btn-outline { background: transparent; color: var(--text-primary); border-color: var(--border-color); }
+      .btn-outline:hover { background: var(--bg-tertiary); }
+
+      .molang-toggle-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 0;
+      }
+
+      .molang-toggle-btn.running { background: var(--accent-danger); border-color: var(--accent-danger); }
+
+      .model-list {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 2px solid var(--border-light);
+      }
+
+      .model-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-bottom: 1px solid var(--border-light);
+      }
+
+      .model-item:last-child { border-bottom: none; }
+      .model-item:hover { background: var(--bg-tertiary); }
+      .model-item.active { background: var(--accent-primary); color: white; }
+      .model-item.active .model-tex { color: rgba(255,255,255,0.7); }
+
+      .model-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .model-name { font-weight: 600; font-size: 14px; }
+      .model-tex { font-size: 12px; color: var(--text-tertiary); }
+
+      .model-delete {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--accent-danger);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .expand-btn {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--text-primary);
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .expand-btn:hover {
+        background: var(--bg-tertiary);
+      }
+
+      .nested-models-container {
+        overflow: hidden;
+        max-height: 0;
+        opacity: 0;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+      }
+
+      .tex-select {
+        padding: 8px 12px;
+        font-size: 13px;
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        color: var(--text-primary);
+        cursor: pointer;
+      }
+
+      .param-table {
+        width: 100%;
+        border-spacing: 0;
+      }
+
+      .param-table tr { border-bottom: 1px solid var(--border-light); }
+      .param-table tr:last-child { border-bottom: none; }
+
+      .param-table td {
+        padding: 10px 6px;
+        vertical-align: middle;
+      }
+
+      .param-table td:first-child {
+        width: 100px;
+        padding-left: 12px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      .param-code {
+        display: block;
+        font-size: 10px;
+        color: var(--text-tertiary);
+        font-family: monospace;
+        margin-top: 2px;
+      }
+
+      .param-table td:nth-child(2) { width: 90px; }
+
+      input[type="number"] {
+        width: 80px;
+        padding: 6px 8px;
+        border: 2px solid var(--border-light);
+        font-size: 13px;
+        text-align: center;
+        color: var(--text-primary);
+        background: var(--bg-secondary);
+        font-family: monospace;
+        border-radius: 0;
+      }
+
+      input[type="number"]:focus { outline: none; border-color: var(--accent-primary); }
+
+      input[type="range"] {
+        width: 100%;
+        height: 6px;
+        background: var(--border-light);
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+        cursor: pointer;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        background: var(--accent-primary);
+        cursor: pointer;
+      }
+
+      .btn-small { padding: 4px 10px; font-size: 11px; }
+      .color-picker { width: 40px; height: 40px; border: 2px solid var(--border-color); border-radius: 0; cursor: pointer; }
+
+      .molang-editor {
+        border: 2px solid var(--border-light);
+        background: var(--bg-secondary);
+        position: relative;
+      }
+      
+      .molang-editor-header {
+        display: flex;
+        justify-content: flex-end;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-light);
+      }
+      
+      .molang-editor-actions {
+        display: flex;
+        gap: 8px;
+      }
+      
+      .molang-editor.fullscreen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        border: none;
+        background: var(--bg-secondary);
+      }
+      
+      .molang-editor.fullscreen .molang-textarea {
+        height: calc(100vh - 40px);
+        min-height: calc(100vh - 40px);
+      }
+      
+      /* 横版UI时，Molang编辑器全屏也占据整个屏幕 */
+      body.horizontal-ui .molang-editor.fullscreen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        border: none;
+        background: var(--bg-secondary);
+      }
+      
+      body.horizontal-ui .molang-editor.fullscreen .molang-textarea {
+        height: calc(100vh - 40px);
+        min-height: calc(100vh - 40px);
+      }
+
+      .molang-textarea {
+        width: 100%;
+        min-height: 150px;
+        padding: 12px;
+        border: none;
+        font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text-primary);
+        background: var(--bg-secondary);
+        resize: vertical;
+      }
+
+      .molang-textarea:focus { outline: none; }
+      .molang-textarea.error { background: rgba(220, 50, 50, 0.15); }
+
+      .molang-error {
+        padding: 10px 12px;
+        background: var(--accent-danger);
+        color: white;
+        font-size: 12px;
+        font-family: monospace;
+        border-top: 2px solid var(--border-color);
+      }
+
+      .molang-error:empty { display: none; }
+
+      .code-output {
+        padding: 16px;
+        background: var(--code-bg);
+        color: var(--code-text);
+        font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-all;
+        min-height: 100px;
+        overflow-x: auto;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: var(--text-tertiary);
+        font-size: 14px;
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.7);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        padding: 16px;
+      }
+
+      .modal-overlay.active { display: flex; }
+
+      .modal {
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        width: 100%;
+        max-width: 400px;
+        max-height: 80vh;
+        overflow-y: auto;
+      }
+
+      .modal-header {
+        padding: 14px;
+        background: var(--bg-tertiary);
+        border-bottom: 2px solid var(--border-color);
+      }
+
+      .modal-title { font-size: 16px; font-weight: 600; }
+      .modal-body { padding: 14px; }
+
+      .modal-footer {
+        padding: 12px 14px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        border-top: 2px solid var(--border-color);
+      }
+
+      .input-field {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid var(--border-light);
+        font-size: 13px;
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+      }
+
+      .input-field:focus { outline: none; border-color: var(--accent-primary); }
+
+      .save-list {
+        max-height: 150px;
+        overflow-y: auto;
+        border: 2px solid var(--border-light);
+        margin-bottom: 12px;
+      }
+
+      /* 预设动画样式 */
+      #presetAnimationsContainer {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .preset-animation-panel {
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+      }
+
+      .preset-animation-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .preset-timeline-slider {
+        flex: 1;
+        height: 6px;
+        background: var(--border-light);
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+        cursor: pointer;
+      }
+
+      .preset-timeline-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        background: var(--accent-primary);
+        cursor: pointer;
+      }
+
+      .variable-display {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+        font-size: 12px;
+        color: var(--text-secondary);
+        background: var(--bg-tertiary);
+        padding: 4px 8px;
+        border-radius: 2px;
+        min-width: 80px;
+        text-align: center;
+      }
+
+      .preset-animation-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .preset-molang-textarea {
+        min-height: 100px;
+        font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+        font-size: 12px;
+      }
+      }
+
+      .save-item {
+        padding: 10px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border-light);
+        transition: all 0.2s ease;
+        font-size: 13px;
+      }
+
+      .save-item:hover { background: var(--bg-tertiary); }
+      .save-item:last-child { border-bottom: none; }
+
+      .setting-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+
+      .setting-item:last-child { border-bottom: none; }
+      .setting-label { font-size: 14px; }
+
+      .toggle {
+        width: 48px;
+        height: 24px;
+        background: var(--border-light);
+        cursor: pointer;
+        position: relative;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+      }
+
+      .toggle.active { background: var(--accent-primary); }
+
+      .toggle::after {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background: white;
+        top: 2px;
+        left: 2px;
+        transition: all 0.2s ease;
+      }
+
+      .toggle.active::after { left: 26px; }
+
+      .model-type-select {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .model-type-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        background: var(--bg-tertiary);
+        border: 2px solid var(--border-color);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 0;
+      }
+
+      .model-type-btn.active { background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+
+      /* 步长设置折叠栏 */
+      .step-settings-panel {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        margin: 8px 0;
+        padding: 0 16px;
+      }
+      
+      .step-settings-panel.expanded {
+        max-height: 2000px;
+        padding: 16px;
+        overflow-y: auto;
+      }
+      
+      .step-category {
+        margin-bottom: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-light);
+      }
+      
+      .step-category:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+      
+      .step-category h4 {
+        margin: 0 0 12px 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      
+      .step-input-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      
+      .step-input-group:last-child {
+        margin-bottom: 0;
+      }
+      
+      .step-input-group label {
+        font-size: 13px;
+        color: var(--text-secondary);
+        flex: 1;
+      }
+      
+      .step-input-group input {
+        width: 80px;
+        padding: 6px 8px;
+        border: 2px solid var(--border-light);
+        font-size: 13px;
+        text-align: center;
+        color: var(--text-primary);
+        background: var(--bg-secondary);
+        font-family: monospace;
+        border-radius: 0;
+      }
+      
+      .step-input-group input:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+      }
+      
+      /* 适应手机模式 - 滑动条在数值框下方 */
+      .mobile-adapt .param-table tr {
+        display: flex;
+        flex-direction: column;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+      
+      .mobile-adapt .param-table td {
+        padding: 4px 0;
+        width: 100% !important;
+        text-align: left;
+      }
+      
+      .mobile-adapt .param-table td:first-child {
+        font-weight: 600;
+        font-size: 14px;
+        padding-bottom: 4px;
+      }
+      
+      .mobile-adapt .param-table td:nth-child(2) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 8px;
+      }
+      
+      .mobile-adapt .param-table td:nth-child(2) input[type="number"] {
+        width: 80px;
+        flex-shrink: 0;
+      }
+      
+      .mobile-adapt .param-table td:nth-child(3) {
+        padding-top: 0;
+      }
+      
+      .mobile-adapt .param-table td:nth-child(4) {
+        text-align: right;
+        padding-top: 8px;
+      }
+      
+      @media (max-width: 640px) {
+        .tab { padding: 10px 12px; font-size: 13px; }
+        #canvas { height: 250px; }
+        .panel-header { flex-direction: column; align-items: flex-start; }
+        .panel-actions { width: 100%; }
+        .param-table td:first-child { width: 60px; padding-left: 8px; }
+        .param-table td:nth-child(2) { width: 70px; }
+        .main-content { padding: 8px; padding-bottom: 80px; }
+        .sliders-container { max-height: 300px; }
+        input[type="range"] {
+          width: 100%;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+          width: 14px;
+          height: 14px;
+        }
+        
+        /* 手机模式下默认启用适应手机布局 */
+        body.mobile-adapt .param-table tr {
+          display: flex;
+          flex-direction: column;
+          padding: 8px 0;
+        }
+        
+        body.mobile-adapt .param-table td {
+          padding: 4px 0;
+          width: 100% !important;
+        }
+        
+        body.mobile-adapt .param-table td:nth-child(2) {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-bottom: 8px;
+        }
+        
+        body.mobile-adapt .param-table td:nth-child(3) {
+          padding-top: 0;
+        }
+      }
+      
+      /* 横版UI样式 */
+      body.horizontal-ui .main-content {
+        display: flex;
+        flex-direction: row;
+        padding: 8px;
+        gap: 8px;
+        height: calc(100vh - 50px);
+      }
+      
+      /* 隐藏横版UI时的列表选项卡 */
+      body.horizontal-ui .tab-bar .tab[data-page="list"] {
+        display: none;
+      }
+      
+      /* 左侧：预览视图 */
+      body.horizontal-ui .preview-section {
+        position: relative !important;
+        top: 0 !important;
+        width: 66.66%;
+        flex-shrink: 0;
+        height: 100%;
+      }
+      
+      body.horizontal-ui .preview-section #canvas {
+        height: 100% !important;
+      }
+      
+      /* 右侧：分为上下两部分 */
+      body.horizontal-ui .right-panel-container {
+        width: 33.33%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: 100%;
+      }
+      
+      /* 右上角：控制及其它功能 */
+      body.horizontal-ui .page-content-container {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      
+      body.horizontal-ui .page-content {
+        display: none;
+        padding-bottom: 12px;
+      }
+      
+      body.horizontal-ui .page-content.active {
+        display: block;
+      }
+      
+      body.horizontal-ui .page-content .panel {
+        margin-bottom: 8px;
+      }
+      
+      /* 横版UI模式下的步长设置面板 */
+      body.horizontal-ui .step-settings-panel.expanded {
+        max-height: 800px;
+      }
+      
+      /* 右下角：模型列表 */
+      body.horizontal-ui .horizontal-sidebar {
+        position: relative !important;
+        width: 100% !important;
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        overflow-y: auto;
+        padding: 8px;
+        flex-shrink: 0;
+        max-height: 40%;
+      }
+    </style>
+  <script id="vertShader" type="x-shader/x-vertex">#version 300 es
+in vec3 position;
+in vec3 color;
+in vec2 uv;
+in vec3 normal;
+uniform bool texLoaded;
+uniform mat4 mvpMat;
+uniform mat4 mAdjMat;
+out vec3 vColor;
+out vec2 vUv;
+out float vDiff;
+void main(void) {
+  gl_Position = mvpMat * vec4(position, 1.0);
+  vColor = color;
+  vUv = uv;
+  vec4 normalM = mAdjMat * vec4(normal, 0.);
+  float r = length(normalM);
+  if (r < .001) {
+    vDiff = 1.;
+  } else {
+    vDiff = .713 + .272 * normalM.y / r + .098 * (normalM.z * normalM.z - normalM.x * normalM.x) / r / r;
+  }
 }
-body.light-mode .batch-control-row label {
-    color: #1e293b;   /* 浅色模式深色文字 */
+</script>
+  <script id="fragShader" type="x-shader/x-fragment">#version 300 es
+precision mediump float;
+uniform bool texLoaded;
+uniform sampler2D tex;
+uniform vec3 customColor;
+uniform bool useCustomColor;
+in vec3 vColor;
+in vec2 vUv;
+in float vDiff;
+out vec4 fragColor;
+void main(void) {
+  if (!texLoaded) {
+    if (useCustomColor) {
+      fragColor = vec4(customColor, 1.);
+    } else {
+      fragColor = vec4(vColor, 1.);
+    }
+  } else {
+    fragColor = texture(tex, vUv) * vec4(vec3(vDiff), 1.);
+  }
 }
-/* 批量修改输入框（深色模式） */
-body .batch-number, body .batch-step-input {
-    background: #0f172a;
-    border: 1px solid #3b82f6;
-    color: white;
-    padding: 6px 10px;
-    border-radius: 10px;
-    width: 120px;
-    font-family: monospace;
-    font-size: 13px;
-    outline: none;
-    transition: border 0.2s;
-}
-body .batch-number:focus, body .batch-step-input:focus {
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
-}
-
-/* 批量修改输入框（浅色模式） */
-body.light-mode .batch-number, body.light-mode .batch-step-input {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #0f172a;
-    padding: 6px 10px;
-    border-radius: 10px;
-    width: 120px;
-    font-family: monospace;
-    font-size: 13px;
-    outline: none;
-}
-body.light-mode .batch-number:focus, body.light-mode .batch-step-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
-}
-.batch-slider { flex: 1; min-width: 120px; }
-.batch-reset-btn { margin-left: auto; }
-.batch-hint { font-size: 10px; color: #94a3b8; margin-top: 8px; text-align: center; }
-
-/* ========== 全局重置 ========== */
-* { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; overflow: hidden; font-family: 'Segoe UI', 'PingFang SC', Roboto, sans-serif; transition: background 0.2s, color 0.2s; background: #0a0f1a; }
-body .data-panel { background: rgba(18, 25, 45, 0.94); backdrop-filter: blur(12px); border-top: 1px solid #2d3a5e; }
-body .panel-content { background: transparent; }
-body .var-card { background: #162136; border: 1px solid #2a3a5a; }
-body .var-header { background: #0f172a; }
-body .info-note { background: #0f172a; color: #cbd5e6; }
-body .tool-btn, body .skew-btn, body .inc-btn, body .block-menu-btn, body .modal-btn { background: linear-gradient(135deg, #1e2a4a, #0f172a); border: 1px solid #3b82f6; color: #cbd5e6; }
-body .block-dropdown-item:hover { background: #3b82f6; color: #0f172a; }
-body .assignment-input.constant-input { background: linear-gradient(135deg, #1e3a8a, #3b82f6), repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 8px); background-blend-mode: overlay; }
-body .assignment-input.non-constant-input { background: linear-gradient(135deg, #5b21b6, #8b5cf6), repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 8px); background-blend-mode: overlay; }
-body .axis-controls { background: #0f172a; border: 1px solid #2a3a5a; }
-
-/* 浅色模式 */
-body.light-mode { background: #e9eef3; }
-body.light-mode .data-panel { background: rgba(248, 250, 252, 0.72); backdrop-filter: blur(14px) grayscale(0.15); border-top: 1px solid rgba(0,0,0,0.08); }
-body.light-mode .panel-content { background: transparent; }
-body.light-mode .var-card { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(0,0,0,0.08); }
-body.light-mode .var-header { background: rgba(248, 250, 252, 0.8); }
-body.light-mode .info-note { background: rgba(241, 245, 249, 0.8); color: #1e293b; }
-body.light-mode .tool-btn, body.light-mode .skew-btn, body.light-mode .inc-btn, body.light-mode .block-menu-btn, body.light-mode .modal-btn { background: linear-gradient(135deg, #f9fafb, #eef2f6); border: 1px solid #b9c7da; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
-body.light-mode .tool-btn:hover, body.light-mode .skew-btn:hover, body.light-mode .inc-btn:hover, body.light-mode .block-menu-btn:hover { background: linear-gradient(135deg, #ffffff, #e2e8f0); transform: skewX(-12deg) translateY(-1px); }
-body.light-mode .axis-controls { background: #e9eef3; border: 1px solid #cbd5e1; }
-body.light-mode .control-item { background: #d9e2ef; color: #0f172a; }
-body.light-mode .control-item label { color: #0f172a; }
-body.light-mode .block-dropdown-item:hover { background: #3b82f6; color: white; }
-body.light-mode .assignment-input.constant-input { background: linear-gradient(135deg, #1e4a76, #3b82f6), repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 2px, transparent 2px, transparent 8px); background-blend-mode: overlay; color: white; }
-body.light-mode .assignment-input.non-constant-input { background: linear-gradient(135deg, #6d28d9, #a78bfa), repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 2px, transparent 2px, transparent 8px); background-blend-mode: overlay; color: white; }
-body.light-mode .var-details { background: rgba(248, 250, 252, 0.9); border-top-color: #d1d9e6; }
-body.light-mode .range-item { background: #e2e8f0; color: #1e293b; }
-body.light-mode .range-item input { background: #ffffff; border-color: #94a3b8; color: #0f172a; }
-body.light-mode .modal-content { background: #fbfdff; color: #1e293b; border-color: #cbd5e1; }
-body.light-mode .modal-input-text { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
-body.light-mode .command-card { background: #f8fafc; border-left-color: #3b82f6; }
-body.light-mode .block-id-badge { background: #e2e8f0; color: #1e293b; border-color: #cbd5e1; }
-body.light-mode .copy-cmd-btn { background: linear-gradient(135deg, #e2e8f0, #cbd5e1); color: #0f172a; }
-
-/* 材质菜单 */
-.material-menu { position: fixed; background: #0f172a; border-radius: 20px; padding: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 200; width: 270px; right: 16px; top: 70px; border: 1px solid #3b82f6; backdrop-filter: blur(8px); color: #e2e8f0; }
-.material-menu .menu-title { font-weight: bold; margin-bottom: 12px; font-size: 14px; }
-.material-menu .menu-divider { height: 1px; background: #334155; margin: 12px 0; }
-.material-menu .menu-option { padding: 8px 12px; cursor: pointer; border-radius: 12px; transition: 0.1s; font-size: 13px; color: #e2e8f0; }
-.material-menu .menu-option:hover { background: #1e293b; }
-body.light-mode .material-menu { background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; }
-body.light-mode .material-menu .menu-option { color: #0f172a; }
-body.light-mode .material-menu .menu-option:hover { background: #e2e8f0; }
-
-/* 命令预览 */
-body .cmd-preview { background: #0a0f1a; color: #4ade80; padding: 12px; border-radius: 16px; font-family: monospace; font-size: 11px; white-space: pre-wrap; word-break: break-all; max-height: 120px; overflow-y: auto; border: 1px solid #2a3a5a; }
-body.light-mode .cmd-preview { background: #f1f5f9; color: #16a34a; border: 1px solid #cbd5e1; }
-
-/* 3D容器 */
-#canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
-.top-bar { position: fixed; top: 16px; right: 16px; z-index: 20; display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
-.skew-btn { padding: 8px 20px; font-size: 14px; cursor: pointer; transform: skewX(-12deg); border-radius: 12px; transition: all 0.2s ease; font-weight: bold; }
-.skew-btn span { display: inline-block; transform: skewX(12deg); }
-
-/* 底部面板 */
-.data-panel { position: fixed; bottom: 0; left: 0; right: 0; z-index: 15; display: flex; flex-direction: column; pointer-events: auto; overflow: hidden; min-height: 140px; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,0.3); transition: height 0.05s linear; }
-.resize-handle { height: 10px; background: linear-gradient(135deg, #1e4a76, #3b82f6); cursor: ns-resize; touch-action: none; position: relative; border-radius: 0; z-index: 16; flex-shrink: 0; }
-.resize-handle::after { content: "┎┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┒"; position: absolute; left: 50%; top: 4px; transform: translateX(0%); color: white; font-size: 16px; letter-spacing: 6px; font-weight: bold; text-shadow: 0 0 2px #000; pointer-events: none; }
-.panel-content { flex: 1; overflow-y: auto; padding: 12px; scrollbar-width: thin; }
-
-/* 工具栏 */
-.toolbar-integrated { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid rgba(59,130,246,0.5); align-items: center; }
-.tool-btn { padding: 6px 14px; font-size: 12px; cursor: pointer; transform: skewX(-12deg); border-radius: 10px; font-weight: bold; transition: all 0.2s; }
-.tool-btn span { display: inline-block; transform: skewX(12deg); }
-
-/* 轴线控件 */
-.axis-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding: 8px 14px; border-radius: 16px; transform: skewX(-4deg); }
-.control-item { display: inline-flex; align-items: center; gap: 6px; background: rgba(59,130,246,0.15); padding: 3px 12px; border-radius: 24px; transform: skewX(4deg); font-size: 12px; }
-.control-item input { accent-color: #3b82f6; }
-.block-menu-btn { transform: skewX(-12deg); padding: 6px 18px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; font-size: 13px; margin-bottom: 12px; transition: 0.2s; }
-
-/* 下拉菜单 */
-.block-dropdown { position: fixed; background: #162136; border-radius: 16px; padding: 6px 0; min-width: 220px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 300; transform: skewX(-5deg); max-height: 300px; overflow-y: auto; border: 1px solid #3b82f6; backdrop-filter: blur(4px); }
-.block-dropdown-item { padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; transition: 0.1s; color: #e2e8f0; }
-.block-dropdown-item.selected { background: #3b82f6; color: #0f172a; }
-.dropdown-actions { display: flex; gap: 8px; }
-.dropdown-actions button { background: rgba(0,0,0,0.5); border: none; color: white; font-size: 12px; padding: 2px 8px; border-radius: 20px; cursor: pointer; transition: 0.1s; }
-.dropdown-actions button:hover { background: #f43f5e; }
-
-/* 变量布局 */
-.variables-container { display: flex; gap: 24px; position: relative; }
-.variables-left { flex: 1; min-width: 0; border-right: 1px solid rgba(100,116,139,0.3); padding-right: 20px; }
-.variables-right { flex: 1; min-width: 0; }
-body.light-mode .variables-left { border-right-color: rgba(100,116,139,0.4); }
-@media (max-width: 768px) { .variables-container { flex-direction: column; gap: 16px; } .variables-left { border-right: none; padding-right: 0; } }
-
-/* 变量卡片 */
-.section-title { font-size: 14px; font-weight: bold; margin: 18px 0 10px; padding-left: 10px; border-left: 4px solid #3b82f6; color: #60a5fa; letter-spacing: 0.5px; }
-.var-card { margin-bottom: 12px; border-left-width: 4px; border-left-style: solid; border-radius: 12px; overflow: hidden; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.var-card.constant { border-left-color: #3b82f6; }
-.var-card.non-constant { border-left-color: #a78bfa; }
-.var-card.global { background: #0f172a; border-left-color: #3b82f6; }
-.var-header { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-.assignment-input { flex: 1; font-weight: bold; padding: 8px 14px; font-size: 14px; transform: skewX(-12deg); font-family: monospace; outline: none; margin-right: 8px; border-radius: 10px; border: none; color: white; }
-.var-expand { font-size: 14px; color: #3b82f6; font-weight: bold; }
-.var-details { padding: 12px; border-top: 1px solid #2a3a5a; display: none; background: #0f172a; }
-.auto-inc-btns { display: flex; gap: 10px; margin-bottom: 12px; }
-.inc-btn { transform: skewX(-12deg); padding: 6px 16px; font-weight: bold; cursor: pointer; border: none; border-radius: 10px; font-size: 13px; transition: 0.1s; }
-.inc-btn.active { background: linear-gradient(135deg, #3b82f6, #8b5cf6); box-shadow: 0 0 8px #3b82f6; color: #0f172a; }
-.new-var-row { margin-top: 16px; padding-top: 12px; border-top: 2px solid #3b82f6; display: flex; gap: 10px; }
-.new-var-input { flex: 2; background: linear-gradient(135deg, #1e3a8a, #3b82f6); border: none; color: white; font-weight: bold; padding: 8px 14px; font-size: 14px; transform: skewX(-12deg); font-family: monospace; border-radius: 12px; outline: none; }
-.new-var-input::placeholder { color: rgba(255,255,240,0.7); }
-.info-note { font-size: 11px; text-align: center; margin: 16px 0 8px; padding: 6px; transform: skewX(-6deg); border-radius: 12px; }
-
-/* 滑块 */
-.slider-container { margin: 8px 0; }
-input[type="range"] { width: 100%; height: 8px; -webkit-appearance: none; background: #334155; border-radius: 4px; }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: #3b82f6; cursor: pointer; border-radius: 50%; box-shadow: 0 0 6px #3b82f6; transition: 0.1s; }
-input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
-.range-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-.range-item { padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; transform: skewX(-8deg); border-radius: 20px; background: #1e293b; color: #cbd5e1; }
-.range-item input { background: #0f172a; border: 1px solid #3b82f6; color: white; padding: 4px 6px; text-align: center; border-radius: 8px; width: 80px; font-size: 12px; }
-.delete-var { background: linear-gradient(135deg, #9f1239, #e11d48); transform: skewX(-12deg); padding: 6px 16px; cursor: pointer; color: white; border: none; margin-top: 10px; border-radius: 20px; font-size: 12px; transition: 0.1s; }
-
-/* 模态框 */
-.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 1000; display: flex; align-items: center; justify-content: center; }
-.modal-content { background: #162136; border-radius: 24px; padding: 24px; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; border: 1px solid #3b82f6; box-shadow: 0 20px 35px rgba(0,0,0,0.5); color: #e2e8f0; }
-.command-card { background: #1e293b; border-radius: 16px; margin-bottom: 16px; padding: 12px; border-left: 4px solid #3b82f6; }
-.command-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.block-id-badge { font-weight: bold; background: #0f172a; color: #60a5fa; padding: 4px 14px; border-radius: 40px; font-size: 12px; border: 1px solid #3b82f6; }
-.copy-cmd-btn { background: linear-gradient(135deg, #0f2b3d, #1e4a76); border: none; color: white; padding: 5px 14px; border-radius: 30px; cursor: pointer; font-size: 12px; }
-.color-palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0; }
-.color-swatch { width: 32px; height: 32px; border-radius: 12px; cursor: pointer; border: 2px solid #334155; transition: 0.1s; }
-.empty-state { text-align: center; color: #64748b; padding: 24px; font-size: 13px; }
-.modal-input-text { width: 100%; padding: 10px; border-radius: 16px; border: 1px solid #3b82f6; background: #1e293b; color: white; margin-bottom: 12px; transform: skewX(-4deg); font-size: 14px; }
-.modal-btn { padding: 8px 20px; transform: skewX(-10deg); border-radius: 40px; cursor: pointer; margin: 0 6px; font-size: 13px; }
-
-/* 滚动条 */
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #0f172a; border-radius: 10px; }
-::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
-
-/* 变量分组 */
-.var-group { margin-bottom: 20px; border-radius: 12px; overflow: hidden; }
-.group-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #0f172a; border: 1px solid #2a3a5a; border-radius: 12px; cursor: pointer; transition: 0.1s; margin-bottom: 6px; font-weight: bold; }
-.group-header .group-title { font-size: 14px; letter-spacing: 0.5px; color: #60a5fa; }
-.group-header .group-toggle { font-size: 12px; color: #3b82f6; }
-.group-content { display: block; }
-.group-content.collapsed { display: none; }
-body.light-mode .group-header { background: #e2e8f0; border-color: #cbd5e1; color: #0f172a; }
-body.light-mode .group-header .group-title { color: #0f172a; }
-
-/* 批量修改面板 */
-.batch-panel { background: transparent; border-radius: 16px; padding: 0; margin-bottom: 16px; border: none; }
-.batch-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #60a5fa; display: flex; justify-content: space-between; align-items: center; padding-left: 10px; border-left: 4px solid #3b82f6; }
-body.light-mode .batch-title { color: #0f172a; }
-.batch-reset-all { background: linear-gradient(135deg, #1e2a4a, #0f172a); border: 1px solid #3b82f6; color: #cbd5e6; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 12px; transition: 0.1s; }
-body.light-mode .batch-reset-all { background: linear-gradient(135deg, #d9eaff, #b0d4ff); border: 1px solid #475569; color: #0f172a; }
-.batch-var-card { margin-bottom: 16px; border-left-width: 4px; border-left-style: solid; border-radius: 12px; overflow: hidden; background: #162136; border: 1px solid #2a3a5a; border-left-color: #3b82f6; }
-body.light-mode .batch-var-card { background: #ffffff; border: 1px solid #e2e8f0; border-left-color: #3b82f6; }
-.batch-var-header { padding: 8px 12px; background: #0f172a; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: #e2e8f0; }
-body.light-mode .batch-var-header { background: #f1f5f9; color: #0f172a; }
-.batch-var-title { font-weight: bold; font-size: 14px; }
-.batch-var-details { padding: 12px; border-top: 1px solid #2a3a5a; display: none; background: #0f172a; }
-body.light-mode .batch-var-details { background: #f8fafc; border-top-color: #e2e8f0; }
-
-/* 响应式 */
-@media (min-width: 1024px) {
-    .assignment-input { padding: 10px 16px; font-size: 15px; }
-    .inc-btn { padding: 8px 18px; font-size: 14px; }
-    .section-title { font-size: 16px; }
-    .group-header .group-title { font-size: 15px; }
-    .var-expand { font-size: 15px; }
-    .new-var-input { padding: 10px 16px; font-size: 15px; }
-    .range-item { font-size: 13px; }
-    .range-item input { width: 90px; font-size: 13px; }
-    .delete-var { padding: 8px 18px; font-size: 13px; }
-    .tool-btn { padding: 8px 16px; font-size: 13px; }
-    .skew-btn { padding: 10px 24px; font-size: 15px; }
-}
-</style>
-</head>
-<body>
-<div id="canvas-container"></div>
-<div class="top-bar">
-    <button class="skew-btn" id="undoBtn"><span>↩ 撤销</span></button>
-    <button class="skew-btn" id="redoBtn"><span>↪ 重做</span></button>
-    <button class="skew-btn" id="fullscreenBtn"><span>⛶ 全屏</span></button>
-</div>
-<div class="data-panel" id="dataPanel">
-    <div class="resize-handle" id="resizeHandle"></div>
-    <div class="panel-content" id="panelContent">
-        <div class="toolbar-integrated">
-            <button class="tool-btn" id="importBtn"><span>导入命令</span></button>
-            <button class="tool-btn" id="exportBtn"><span>输出命令</span></button>
-            <button class="tool-btn" id="materialPresetBtn"><span>add材质</span></button>
-            <button class="tool-btn" id="modeSwitchBtn"><span>深色模式</span></button>
-            <button class="tool-btn" id="addBlockBtn"><span>新建模型</span></button>
-            <button class="tool-btn" id="hideNameBtn"><span>隐藏</span></button>
-            <button class="tool-btn" id="resetViewBtn"><span>重置视角🎥</span></button>
-        </div>
-        <div class="axis-controls">
-            <div class="control-item"><input type="checkbox" id="showAxesCheckbox" checked><label>显示轴线</label></div>
-            <div class="control-item"><input type="checkbox" id="showGridCheckbox" checked><label>显示平面</label></div>
-            <div class="control-item"><input type="checkbox" id="showTicksCheckbox" checked><label>显示刻度</label></div>
-        </div>
-        <button class="block-menu-btn" id="blockMenuBtn"><span>📦 方块列表 ▼</span></button>
-        <div id="varsContainer" class="variables-container"></div>
-        <div id="newVarContainer" style="margin-top: 12px;"></div>
-        <div class="info-note">✨ 反馈: 3155929574@qq.com<br></div>
+</script>
+  <script defer></script>
+  <div class="welcome-modal" id="welcomeModal">
+    <div class="welcome-modal-content">
+      <p></p>
+      <p>注意事项及功部分能介绍:</p>
+      <ul>
+        <li>1.视图控制及视图选中是实验功能（其实是没做好(┬﹏┬)）</li>
+        <li>2."模型列表"中 长按/右键 复制粘贴对应模型</li>
+        <li>3.导入数据支持使用"输出"格式的动画指令和"文本导出"格式的JSON文本</li>
+        <li>4.Molang模拟器支持模拟简单表达式,但导入动画指令后请注意删除内置变量</li>
+        <li>5.模型组限于原版欧拉角,暂不支持整体旋转</li>
+        <li>6.受限于网页权限,无法直接保存在本地,如需分享请直接导出</li>
+        <li>7.问题反馈🐧3835804062,有能力就修(</li>
+      </ul>
     </div>
-</div>
-
-<script type="importmap">
-{
-    "imports": {
-        "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
-    }
-}
-</script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-
-// ==================== 数学库 ====================
-const angleMath = {
-    sin: d => Math.sin(d * Math.PI / 180), cos: d => Math.cos(d * Math.PI / 180), tan: d => Math.tan(d * Math.PI / 180),
-    asin: v => Math.asin(v) * 180 / Math.PI, acos: v => Math.acos(v) * 180 / Math.PI, atan: v => Math.atan(v) * 180 / Math.PI,
-    atan2: (y, x) => Math.atan2(y, x) * 180 / Math.PI, sqrt: Math.sqrt, abs: Math.abs, floor: Math.floor, ceil: Math.ceil,
-    round: Math.round, pow: Math.pow, exp: Math.exp, log: Math.log, min: Math.min, max: Math.max, PI: Math.PI, E: Math.E
-};
-
-function evaluateExpression(expr, localVarsMap, globalVarsMap) {
-    const scope = { math: angleMath };
-    const vProxy = {};
-    for (let [k, obj] of localVarsMap) if (k.startsWith('v.')) vProxy[k.slice(2)] = obj.value;
-    scope.v = vProxy;
-    const tProxy = {};
-    for (let [n, g] of globalVarsMap) tProxy[n] = g.def.value;
-    scope.t = tProxy;
-    try { return new Function('math', 'v', 't', `return (${expr})`)(scope.math, scope.v, scope.t); } catch(e) { return 0; }
-}
-
-function isConstantExpr(e) { return /^\s*-?\d+(\.\d+)?\s*$/.test(e); }
-function getDefaultRange(name) {
-    const n = name.split('.')[1];
-    if (['xpos','ypos','zpos','xbasepos','ybasepos','zbasepos'].includes(n)) return { min: -5, max: 5, step: 0.01 };
-    if (['xrot','yrot','zrot'].includes(n)) return { min: -180, max: 180, step: 0.01 };
-    if (n === 'extend_xrot') return { min: -90, max: 90, step: 0.01 };
-    if (n === 'extend_yrot') return { min: -180, max: 180, step: 0.01 };
-    if (['scale','extend_scale'].includes(n)) return { min: -5, max: 5, step: 0.01 };
-    if (['rotatex','rotatey','rotatez'].includes(n)) return { min: -180, max: 180, step: 0.01 };
-    return { min: -10, max: 10 , step: 0.01};
-}
-
-//修改了预设的min max
-
-class VarDef {
-    constructor(expr, val, min = -10, max = 10, step = 0.01) {
-        this.expr = expr; this.value = val; this.rangeMin = min; this.rangeMax = max; this.step = step;
-    }
-}
-
-class VariableScope {
-    constructor(bid) { this.blockId = bid; this.vars = new Map(); }
-    initFromM(M) {
-        const names = ['xpos','ypos','zpos','xrot','yrot','zrot','scale','extend_scale','extend_xrot','extend_yrot','xbasepos','ybasepos','zbasepos'];
-        for (let i = 0; i < names.length; i++) {
-            const name = `v.${names[i]}`; const val = M[i]; const rg = getDefaultRange(name);
-            if (!this.vars.has(name)) 
-    this.vars.set(name, new VarDef(val.toString(), val, rg.min, rg.max, rg.step));
-else { 
-    const d = this.vars.get(name); 
-    d.expr = val.toString(); 
-    d.value = val; 
-    d.rangeMin = rg.min; 
-    d.rangeMax = rg.max;
-    d.step = rg.step;   // 同时更新步长
-}
-        }
-    }
-    toM() {
-        return [ this.vars.get('v.xpos')?.value ?? 0, this.vars.get('v.ypos')?.value ?? 0, this.vars.get('v.zpos')?.value ?? 0,
-                 this.vars.get('v.xrot')?.value ?? 0, this.vars.get('v.yrot')?.value ?? 0, this.vars.get('v.zrot')?.value ?? 0,
-                 this.vars.get('v.scale')?.value ?? 1, this.vars.get('v.extend_scale')?.value ?? 1,
-                 this.vars.get('v.extend_xrot')?.value ?? 0, this.vars.get('v.extend_yrot')?.value ?? 0,
-                 this.vars.get('v.xbasepos')?.value ?? 0, this.vars.get('v.ybasepos')?.value ?? 0, this.vars.get('v.zbasepos')?.value ?? 0 ];
-    }
-    recompute() {
-        let changed = true, iter = 0;
-        while (changed && iter++ < 20) {
-            changed = false;
-            for (let [n, d] of this.vars) {
-                let old = d.value;
-                let nv = isConstantExpr(d.expr) ? parseFloat(d.expr) : evaluateExpression(d.expr, this.vars, globalVars);
-                if (d.rangeMin !== undefined) {
-                    if (nv > d.rangeMax) d.rangeMax = nv;
-                    if (nv < d.rangeMin) d.rangeMin = nv;
-                    nv = Math.min(d.rangeMax, Math.max(d.rangeMin, nv));
-                }
-                if (Math.abs(old - nv) > 1e-8) { d.value = nv; changed = true; }
-            }
-        }
-    }
-    setVarExpr(n, expr) { const d = this.vars.get(n); if (d) { d.expr = expr; this.recompute(); } }
-    addVar(n, expr, min = -100, max = 100, step = 1) { if (!this.vars.has(n)) { this.vars.set(n, new VarDef(expr, 0, min, max, step)); this.recompute(); } }
-    deleteVar(n) { this.vars.delete(n); }
-}
-
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const degToRad = d => d * Math.PI / 180;
-
-
-//ey旋转
-function computeTransformMatrix(M, rotatex = 0, rotatey = 0, rotatez = 0) {
-    const [px, py, pz, rx, ry, rz, s, es, ex, ey, bx, by, bz] = M;
-    const matB = new THREE.Matrix4().makeTranslation(bx, by, bz);
-    const matEsy = new THREE.Matrix4().makeScale(1, es, 1);
-    const matEyr = new THREE.Matrix4().makeRotationY(-degToRad(-ey));
-    const matExr = new THREE.Matrix4().makeRotationX(-degToRad(ex));
-    const matEs = new THREE.Matrix4().makeScale(1, 1, es);
-    const matExl = new THREE.Matrix4().makeRotationX(degToRad(ex));
-    const matEyl = new THREE.Matrix4().makeRotationY(degToRad(-ey));
-    const matS = new THREE.Matrix4().makeScale(s, s, s);
-    const matRx = new THREE.Matrix4().makeRotationX(degToRad(rx));
-    const matRy = new THREE.Matrix4().makeRotationY(degToRad(-ry));
-    const matRz = new THREE.Matrix4().makeRotationZ(degToRad(-rz));
-
-    let localMat = matB.clone();
-    localMat.premultiply(matEsy).premultiply(matEyr).premultiply(matExr).premultiply(matEs).premultiply(matExl).premultiply(matEyl).premultiply(matS).premultiply(matRz).premultiply(matRx).premultiply(matRy);
-
-    const globalRz = new THREE.Matrix4().makeRotationZ(degToRad(-rotatez));
-    const globalRx = new THREE.Matrix4().makeRotationX(degToRad(rotatex));
-    const globalRy = new THREE.Matrix4().makeRotationY(degToRad(-rotatey));
-    const globalRot = globalRy.clone().multiply(globalRx).multiply(globalRz);
-    const matP = new THREE.Matrix4().makeTranslation(px, py, pz);
-    return matP.clone().multiply(globalRot).multiply(localMat);
-}
-class Block {
-    constructor(id, M, textureUrl = null, materialColor = '#aaccff', type = 'cube') {
-        this.id = id;
-        this.type = type;
-        this.scope = new VariableScope(id);
-        this.scope.initFromM(M);
-        this.scope.recompute();
-        this.textureUrl = textureUrl;
-        this.materialColor = materialColor;
-        this.materialType = textureUrl ? 'texture' : 'color';
-        this.rootGroup = null;
-        this.meshes = [];
-        this.label = null;
-        this.axisHelper = null;
-        this.selectionWireframe = null;
-        this.createMesh();
-    }
-
-    createMesh() {
-        if (this.rootGroup) {
-            if (this.rootGroup.parent) this.rootGroup.parent.remove(this.rootGroup);
-            this.rootGroup.traverse(obj => { if (obj.isMesh && obj.material) obj.material.dispose(); });
-        }
-        this.rootGroup = new THREE.Group();
-        this.meshes = [];
-
-        if (this.type === 'cube') {
-            let mat;
-            if (this.materialType === 'texture' && this.textureUrl) {
-                mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.2 });
-            } else {
-                mat = new THREE.MeshStandardMaterial({ color: this.materialColor, roughness: 0.4, metalness: 0.2 });
-            }
-            const mesh = new THREE.Mesh(boxGeo, mat);
-            mesh.castShadow = true;
-            mesh.userData = { blockId: this.id, part: 'main' };
-            this.meshes.push(mesh);
-            this.mesh = mesh;
-
-            const axisGroup = new THREE.Group();
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(0,0,0), 2, 0xff6666, 0.3, 0.2));
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,0), 2, 0x66ff66, 0.3, 0.2));
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,0,1), new THREE.Vector3(0,0,0), 2, 0x66aaff, 0.3, 0.2));
-            this.axisHelper = axisGroup;
-            this.mesh.add(this.axisHelper);
-            this.axisHelper.visible = false;
-
-            if (this.materialType === 'texture' && this.textureUrl) this.loadTexture(this.textureUrl, true);
-            this.updateTransform();
-            return;
-        } 
-        else if (this.type === 'flag') {
-            const createCustomCube = (vertices, color, materialType, textureUrl) => {
-    const faces = [
-        { indices: [0, 1, 2, 3] }, // 面1：底面（Y最小）
-        { indices: [4, 7, 6, 5] }, // 面2：顶面（与面1相对）
-        { indices: [0, 3, 7, 4] }, // 面3
-        { indices: [1, 5, 6, 2] }, // 面4
-        { indices: [3, 2, 6, 7] }, // 面5
-        { indices: [0, 4, 5, 1] }  // 面6
-    ];
-
-    // 修改了第一项：V值翻转，实现上下颠倒
-    const faceUVs = [
-        [0,1, 1,1, 1,0, 0,0], // 面1：上下颠倒（V翻转）
-        [1,0, 0,0, 0,1, 1,1], // 面2：U翻转（保持与面1同向，不镜像）
-        [0,0, 1,0, 1,1, 0,1], // 面3
-        [0,0, 1,0, 1,1, 0,1], // 面4
-        [0,0, 1,0, 1,1, 0,1], // 面5
-        [0,0, 1,0, 1,1, 0,1]  // 面6
-    ];
-
-    const positions = [];
-    const normals = [];
-    const uvs = [];
-
-    faces.forEach((face, faceIdx) => {
-        const quad = face.indices;
-        const uvData = faceUVs[faceIdx];
-        const tri1 = [quad[0], quad[1], quad[2]];
-        const tri2 = [quad[0], quad[2], quad[3]];
-
-        const uv1 = [
-            [uvData[0], uvData[1]],
-            [uvData[2], uvData[3]],
-            [uvData[4], uvData[5]]
-        ];
-        const uv2 = [
-            [uvData[0], uvData[1]],
-            [uvData[4], uvData[5]],
-            [uvData[6], uvData[7]]
-        ];
-
-        [ { tri: tri1, uvs: uv1 }, { tri: tri2, uvs: uv2 } ].forEach(item => {
-            const v0 = vertices[item.tri[0]];
-            const v1 = vertices[item.tri[1]];
-            const v2 = vertices[item.tri[2]];
-
-            const u = new THREE.Vector3().subVectors(v1, v0);
-            const v = new THREE.Vector3().subVectors(v2, v0);
-            const normal = new THREE.Vector3().crossVectors(u, v).normalize();
-
-            [v0, v1, v2].forEach((vtx, i) => {
-                positions.push(vtx.x, vtx.y, vtx.z);
-                normals.push(normal.x, normal.y, normal.z);
-                uvs.push(item.uvs[i][0], item.uvs[i][1]);
-            });
-        });
-    });
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(normals), 3));
-    geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
-
-    const material = (materialType === 'texture' && textureUrl)
-        ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ color: color, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
-
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = true;
-    return mesh;
-};
-            const cube1_vertices = [
-                new THREE.Vector3(0.128575, 0.23571425, 0.5464255),
-                new THREE.Vector3(0.228575, 0.23571425, 0.5464255),
-                new THREE.Vector3(0.228575, 0.23571425, -1.553565),
-                new THREE.Vector3(0.128575, 0.23571425, -1.553565),
-                new THREE.Vector3(0.128575, 0.33571425, 0.5464255),
-                new THREE.Vector3(0.228575, 0.33571425, 0.5464255),
-                new THREE.Vector3(0.228575, 0.33571425, -1.553565),
-                new THREE.Vector3(0.128575, 0.33571425, -1.553565)
-            ];
-            const cube2_vertices = [
-                new THREE.Vector3(-0.321428, 0.23571425, -1.653565),
-                new THREE.Vector3(0.678575, 0.23571425, -1.653565),
-                new THREE.Vector3(0.678575, 0.23571425, -1.553565),
-                new THREE.Vector3(-0.321428, 0.23571425, -1.553565),
-                new THREE.Vector3(-0.321428, 0.33571425, -1.653565),
-                new THREE.Vector3(0.678575, 0.33571425, -1.653565),
-                new THREE.Vector3(0.678575, 0.33571425, -1.553565),
-                new THREE.Vector3(-0.321428, 0.33571425, -1.553565)
-            ];
-            const cube3_vertices = [
-                new THREE.Vector3(0.678575, 0.187181, -1.6555275),
-                new THREE.Vector3(-0.321428, 0.187181, -1.6555275),
-                new THREE.Vector3(-0.321428, 0.108661415, 0.34293),
-                new THREE.Vector3(0.678575, 0.108661415, 0.34293),
-                new THREE.Vector3(0.678575, 0.2371425, -1.653565),
-                new THREE.Vector3(-0.321428, 0.2371425, -1.653565),
-                new THREE.Vector3(-0.321428, 0.158622865, 0.344893),
-                new THREE.Vector3(0.678575, 0.158622865, 0.344893)
-                
-            ];
-            this.cube3Vertices = cube3_vertices;
-
-            const cube1Mesh = createCustomCube(cube1_vertices, 0x8B4513, this.materialType, this.textureUrl);
-            cube1Mesh.userData = { blockId: this.id, part: 'fixed' };
-            this.rootGroup.add(cube1Mesh);
-            this.meshes.push(cube1Mesh);
-
-            const cube2Mesh = createCustomCube(cube2_vertices, 0x8B4513, this.materialType, this.textureUrl);
-            cube2Mesh.userData = { blockId: this.id, part: 'fixed' };
-            this.rootGroup.add(cube2Mesh);
-            this.meshes.push(cube2Mesh);
-
-            const cube3Mesh = createCustomCube(cube3_vertices, this.materialColor, this.materialType, this.textureUrl);
-            cube3Mesh.userData = { blockId: this.id, part: 'main' };
-            this.rootGroup.add(cube3Mesh);
-            this.meshes.push(cube3Mesh);
-
-            if (this.materialType === 'texture' && this.textureUrl) {
-                this.loadTextureForFlag(this.textureUrl);
-            }
-
-            this.mesh = this.rootGroup;
-
-            const axisGroup = new THREE.Group();
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(0,0,0), 2, 0xff6666, 0.3, 0.2));
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,0), 2, 0x66ff66, 0.3, 0.2));
-            axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,0,1), new THREE.Vector3(0,0,0), 2, 0x66aaff, 0.3, 0.2));
-            this.axisHelper = axisGroup;
-            this.rootGroup.add(this.axisHelper);
-            this.axisHelper.visible = false;
-
-            this.rootGroup.frustumCulled = false;
-            this.updateTransform();
-            return;
-        }
-
-        // 其他类型（理论上不会执行到这里）
-        const axisGroup = new THREE.Group();
-        axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(0,0,0), 2, 0xff6666, 0.3, 0.2));
-        axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,0), 2, 0x66ff66, 0.3, 0.2));
-        axisGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0,0,1), new THREE.Vector3(0,0,0), 2, 0x66aaff, 0.3, 0.2));
-        this.axisHelper = axisGroup;
-        this.rootGroup.add(this.axisHelper);
-        this.axisHelper.visible = false;
-        this.rootGroup.frustumCulled = false;
-        this.updateTransform();
-    }
-
-    loadTextureForFlag(url) {
-    new THREE.TextureLoader().load(url, tex => {
-        const cube3 = this.meshes[2];
-        if (!cube3) return;
-        
-        // 直接替换材质，避免 map 设置失效（因为原材质可能不是 MeshStandardMaterial）
-        const newMat = new THREE.MeshStandardMaterial({
-            map: tex,
-            roughness: 0.4,
-            metalness: 0.2,
-            side: THREE.DoubleSide
-        });
-        if (cube3.material) cube3.material.dispose();
-        cube3.material = newMat;
-    });
-    this.textureUrl = url;
-    this.materialType = 'texture';
-    this.materialColor = null;
-}
-
-
-
-
-setSolidColor(hex) {
-    if (!this.mesh) return;
-    if (this.type === 'flag') {
-        // 旗帜：只修改主体 cube3（meshes[2]）
-        const cube3 = this.meshes[2];
-        const newMat = new THREE.MeshStandardMaterial({
-            color: hex,
-            roughness: 0.4,
-            metalness: 0.2,
-            side: THREE.DoubleSide
-        });
-        if (cube3.material) cube3.material.dispose();
-        cube3.material = newMat;
-        this.materialType = 'color';
-        this.materialColor = hex;
-        this.textureUrl = null;
-    } else {
-        // 立方体：正常替换材质
-        const newMat = new THREE.MeshStandardMaterial({
-            color: hex,
-            roughness: 0.4,
-            metalness: 0.2
-        });
-        if (this.mesh.material) this.mesh.material.dispose();
-        this.mesh.material = newMat;
-        this.materialType = 'color';
-        this.materialColor = hex;
-        this.textureUrl = null;
-    }
-}
-    loadTexture(url, skipCreate = false) {
-        if (this.type === 'flag') {
-            this.loadTextureForFlag(url);
-            return;
-        }
-        if (!skipCreate && this.mesh) {
-            this.mesh.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.2 });
-        }
-        new THREE.TextureLoader().load(url, tex => {
-            if (this.mesh && this.mesh.material) {
-                this.mesh.material.map = tex;
-                this.mesh.material.needsUpdate = true;
-            }
-        });
-        this.textureUrl = url;
-        this.materialType = 'texture';
-        this.materialColor = null;
-    }
-
-    
-
-    updateTransform() {
-        const M = this.scope.toM();
-        const rotX = this.scope.vars.get('v.rotatex')?.value ?? 0;
-        const rotY = this.scope.vars.get('v.rotatey')?.value ?? 0;
-        const rotZ = this.scope.vars.get('v.rotatez')?.value ?? 0;
-        const matrix = computeTransformMatrix(M, rotX, rotY, rotZ);
-        this.mesh.matrix.copy(matrix);
-        this.mesh.matrixAutoUpdate = false;
-        this.mesh.matrixWorldNeedsUpdate = true;
-        this.mesh.updateMatrixWorld(true);
-    }
-
-    refresh() {
-        this.scope.recompute();
-        this.updateTransform();
-        updateGlobalVarsDependingOn(this, null);
-    }
-
-    getVarList() {
-        return Array.from(this.scope.vars.entries()).map(([n, d]) => ({ name: n, expr: d.expr, value: d.value, rangeMin: d.rangeMin, rangeMax: d.rangeMax, step: d.step }));
-    }
-
-    incVar(name, delta) {
-        const d = this.scope.vars.get(name);
-        if (d && isConstantExpr(d.expr)) {
-            let nv = d.value + delta;
-            const dec = (d.step.toString().includes('.') ? d.step.toString().split('.')[1].length : 0);
-            nv = parseFloat(nv.toFixed(dec));
-            if (nv > d.rangeMax) nv = d.rangeMin;
-            else if (nv < d.rangeMin) nv = d.rangeMax;
-            d.expr = nv.toString();
-            d.value = nv;
-            this.refresh();
-            return true;
-        }
-        return false;
-    }
-
-    getMeshes() {
-        return this.meshes;
-    }
-
-    updateSelectionHighlight(selected) {
-    if (selected) {
-        // 如果没有创建线框，则立即创建
-        if (!this.selectionWireframe) {
-            if (this.type === 'cube') {
-                // 立方体：基于单位立方体的8个顶点和12条边构建线框
-                const corners = [
-                    new THREE.Vector3(-0.5, -0.5, -0.5),
-                    new THREE.Vector3( 0.5, -0.5, -0.5),
-                    new THREE.Vector3( 0.5, -0.5,  0.5),
-                    new THREE.Vector3(-0.5, -0.5,  0.5),
-                    new THREE.Vector3(-0.5,  0.5, -0.5),
-                    new THREE.Vector3( 0.5,  0.5, -0.5),
-                    new THREE.Vector3( 0.5,  0.5,  0.5),
-                    new THREE.Vector3(-0.5,  0.5,  0.5)
-                ];
-                const edges = [
-                    [0,1], [1,2], [2,3], [3,0], // 底面四边形
-                    [4,5], [5,6], [6,7], [7,4], // 顶面四边形
-                    [0,4], [1,5], [2,6], [3,7]  // 垂直边
-                ];
-                const positions = [];
-                edges.forEach(pair => {
-                    const v1 = corners[pair[0]];
-                    const v2 = corners[pair[1]];
-                    positions.push(v1.x, v1.y, v1.z, v2.x, v2.y, v2.z);
-                });
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
-                const material = new THREE.LineBasicMaterial({ color: 0xffaa00 });
-                this.selectionWireframe = new THREE.LineSegments(geometry, material);
-                scene.add(this.selectionWireframe); // 添加到场景，便于统一更新变换
-
-            } else if (this.type === 'flag' && this.cube3Vertices) {
-                // 旗帜：直接使用cube3的8个顶点构建线框，确保完全贴合
-                const vertices = this.cube3Vertices;
-                const edges = [
-                    [0,1], [1,2], [2,3], [3,0], // 底面四边形
-                    [4,5], [5,6], [6,7], [7,4], // 顶面四边形
-                    [0,4], [1,5], [2,6], [3,7]  // 垂直边
-                ];
-                const positions = [];
-                edges.forEach(pair => {
-                    const v1 = vertices[pair[0]];
-                    const v2 = vertices[pair[1]];
-                    positions.push(v1.x, v1.y, v1.z, v2.x, v2.y, v2.z);
-                });
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
-                const material = new THREE.LineBasicMaterial({ color: 0xffaa00 });
-                this.selectionWireframe = new THREE.LineSegments(geometry, material);
-                scene.add(this.selectionWireframe);
-            }
-        }
-
-        // 显示线框
-        this.selectionWireframe.visible = true;
-        // 注意：线框的实际位置、旋转、缩放将在动画循环中通过世界矩阵更新
-        // （见 animate 函数中的 selectedBlocksSet 遍历部分）
-
-    } else {
-        // 未选中时隐藏线框
-        if (this.selectionWireframe) {
-            this.selectionWireframe.visible = false;
-        }
-    }
-}
-}
-
-let globalVars = new Map();
-let activeAutoIncMap = new Map();
-let blocks = [];
-let selectedBlock = null;
-let hideNames = false;
-let selectedBlocksSet = new Set();
-let currentOpenGroup = null;
-let expandedVars = new Set();
-let batchDeltas = new Map();
-let isMouseInPanel = false;
-
-const panelEl = document.getElementById('dataPanel');
-panelEl.addEventListener('mouseenter', () => isMouseInPanel = true);
-panelEl.addEventListener('mouseleave', () => isMouseInPanel = false);
-
-let recordDebounceTimer = null;
-function recordAction() {
-    if (recordDebounceTimer) clearTimeout(recordDebounceTimer);
-    recordDebounceTimer = setTimeout(() => { const s = getState(); history.record(s); }, 200);
-}
-
-const history = (() => {
-    let u = [], r = [];
-    return {
-        record(s) { u.push(JSON.parse(JSON.stringify(s))); if (u.length > 100) u.shift(); r = []; },
-        undo(cur) { if (!u.length) return null; r.push(JSON.parse(JSON.stringify(cur))); return u.pop(); },
-        redo(cur) { if (!r.length) return null; u.push(JSON.parse(JSON.stringify(cur))); return r.pop(); }
-    };
-})();
-
-function getState() {
-    return {
-        blocks: blocks.map(b => ({ id: b.id, type: b.type, vars: Array.from(b.scope.vars.entries()).map(([n,d]) => ({ name:n, expr:d.expr, value:d.value, rangeMin:d.rangeMin, rangeMax:d.rangeMax, step:d.step })), textureUrl: b.textureUrl, materialColor: b.materialColor, materialType: b.materialType })),
-        globalVars: Array.from(globalVars.entries()).map(([n,g]) => ({ name:n, expr:g.def.expr, value:g.def.value, rangeMin:g.def.rangeMin, rangeMax:g.def.rangeMax, step:g.def.step, sourceBlockId:g.sourceBlockId }))
-    };
-}
-
-function restoreState(state) {
-    for (let [k,i] of activeAutoIncMap) clearInterval(i);
-    activeAutoIncMap.clear();
-    blocks.forEach(b => { scene.remove(b.mesh); if(b.label) scene.remove(b.label); if(b.selectionWireframe) scene.remove(b.selectionWireframe); });
-    blocks = [];
-    state.blocks.forEach(s => {
-        const M = [0,0,0,0,0,0,1,1,0,0,0,0,0];
-        const blk = new Block(s.id, M, s.textureUrl, s.materialColor || '#aaccff', s.type || 'cube');
-        blk.materialType = s.materialType || 'color';
-        blk.scope.vars.clear();
-        s.vars.forEach(v => blk.scope.vars.set(v.name, new VarDef(v.expr, v.value, v.rangeMin, v.rangeMax, v.step)));
-        blk.refresh();
-        if (blk.materialType === 'color' && blk.materialColor) blk.setSolidColor(blk.materialColor);
-        else if (blk.materialType === 'texture' && blk.textureUrl) blk.loadTexture(blk.textureUrl);
-        addBlock(blk, false);
-    });
-    globalVars.clear();
-    state.globalVars.forEach(g => globalVars.set(g.name, { def: new VarDef(g.expr, g.value, g.rangeMin, g.rangeMax, g.step), sourceBlockId: g.sourceBlockId }));
-    if (selectedBlock) { const nb = blocks.find(b => b.id === selectedBlock.id); if (nb) selectBlock(nb); else selectBlock(null); }
-    else renderVariablesForBlock(null);
-    if (selectedBlock) renderVariablesForBlock(selectedBlock);
-    else renderVariablesForBlock(null);
-    blocks.forEach(b => b.updateSelectionHighlight(selectedBlocksSet.has(b)));
-}
-
-function undo() { const cur = getState(); const prev = history.undo(cur); if (prev) restoreState(prev); }
-function redo() { const cur = getState(); const nxt = history.redo(cur); if (nxt) restoreState(nxt); }
-
-function addBlock(block, record = true) {
-    blocks.push(block);
-    scene.add(block.mesh);
-    updateBlockLabel(block);
-    if (selectedBlock === null) selectBlock(block);
-    if (record) recordAction();
-}
-
-function removeBlock(block) {
-    const idx = blocks.indexOf(block);
-    if (idx !== -1) blocks.splice(idx, 1);
-    scene.remove(block.mesh);
-    if (block.label) scene.remove(block.label);
-    if (block.selectionWireframe) scene.remove(block.selectionWireframe);
-    if (selectedBlock === block) { selectedBlock = blocks[0] || null; if (selectedBlock) selectBlock(selectedBlock); else renderVariablesForBlock(null); }
-    selectedBlocksSet.delete(block);
-    updateAxesVisibility();
-    recordAction();
-}
-
-function selectBlock(block) {
-    if (selectedBlock && selectedBlock.axisHelper) selectedBlock.axisHelper.visible = false;
-    selectedBlock = block;
-    if (block) {
-        block.axisHelper.visible = true;
-        blocks.forEach(b => {
-            if (b.type === 'cube' && b.mesh.material) {
-                b.mesh.material.emissiveIntensity = (b === block) ? 0.2 : 0;
-            } else if (b.type === 'flag') {
-                if (b.meshes[2] && b.meshes[2].material) {
-                    b.meshes[2].material.emissiveIntensity = (b === block) ? 0.2 : 0;
-                }
-            }
-        });
-        renderVariablesForBlock(block);
-    } else renderVariablesForBlock(null);
-    updateAxesVisibility();
-    blocks.forEach(b => b.updateSelectionHighlight(selectedBlocksSet.has(b)));
-}
-
-function updateAxesVisibility() {
-    blocks.forEach(block => { if (selectedBlocksSet.size > 1) block.axisHelper.visible = selectedBlocksSet.has(block); else block.axisHelper.visible = (block === selectedBlock); });
-}
-
-function updateBlockLabel(block) {
-    if (!block.label) {
-        const div = document.createElement('div'); div.textContent = block.id;
-        div.style.cssText = 'background:rgba(15,23,42,0.85);padding:1px 8px;font-size:1px;border-left:3px solid #06b6d4;color:#a5f3fc;font-weight:bold;transform:skewX(-8deg);border-radius:40px;backdrop-filter:blur(4px);';
-        block.label = new CSS2DObject(div); scene.add(block.label);
-    }
-    block.label.visible = !hideNames;
-    const pos = new THREE.Vector3(); block.mesh.matrixWorld.decompose(pos, new THREE.Quaternion(), new THREE.Vector3());
-    const scale = block.scope.vars.get('v.scale')?.value ?? 1;
-    block.label.position.copy(pos); block.label.position.y += scale * 0.5 + 0.1;
-}
-
-function duplicateBlock(original) {
-    let base = original.type === 'flag' ? "Flag" : "Cube";
-    let newId = base, cnt = 1;
-    while (blocks.some(b => b.id === newId)) newId = base + (cnt++);
-    const M = original.scope.toM();
-    const nb = new Block(newId, M, original.textureUrl, original.materialColor, original.type);
-    nb.materialType = original.materialType;
-    nb.scope.vars.clear();
-    for (let [n,d] of original.scope.vars.entries()) nb.scope.vars.set(n, new VarDef(d.expr, d.value, d.rangeMin, d.rangeMax, d.step));
-    nb.refresh(); addBlock(nb, true); selectBlock(nb);
-}
-
-function duplicateSelectedBlocks() {
-    if (selectedBlocksSet.size === 0) return;
-    const toDup = Array.from(selectedBlocksSet), newBs = [];
-    for (let b of toDup) { duplicateBlock(b); newBs.push(blocks[blocks.length-1]); }
-    selectedBlocksSet.clear(); toDup.forEach(b => selectedBlocksSet.add(b)); newBs.forEach(b => selectedBlocksSet.add(b));
-    if (selectedBlock) renderVariablesForBlock(selectedBlock);
-    updateAxesVisibility(); blocks.forEach(b => b.updateSelectionHighlight(selectedBlocksSet.has(b)));
-}
-
-function deleteSelectedBlocks() {
-    if (selectedBlocksSet.size === 0) return;
-    for (let b of Array.from(selectedBlocksSet)) removeBlock(b);
-    selectedBlocksSet.clear();
-    if (blocks.length) selectBlock(blocks[0]); else selectBlock(null);
-    updateAxesVisibility(); blocks.forEach(b => b.updateSelectionHighlight(selectedBlocksSet.has(b)));
-}
-
-function toggleFullscreen() {
-    const p = document.getElementById('dataPanel');
-    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); p.style.display = 'none'; }
-    else { document.exitFullscreen(); p.style.display = 'flex'; }
-}
-
-// ========== 批量修改 ==========
-function applyBatchDelta(varName, delta) {
-    if (delta === 0) return;
-    for (let b of selectedBlocksSet) {
-        let def = b.scope.vars.get(varName);
-        if (!def) {
-            const rg = getDefaultRange(varName);
-            b.scope.addVar(varName, "0", rg.min, rg.max, 1);
-            def = b.scope.vars.get(varName);
-        }
-        if (def) {
-            const isConst = isConstantExpr(def.expr);
-            let newExpr;
-            
-            if (isConst) {
-                let nv = parseFloat(def.expr) + delta;
-                const dec = (def.step.toString().includes('.') ? def.step.toString().split('.')[1].length : 0);
-                nv = parseFloat(nv.toFixed(dec));
-                newExpr = nv.toString();
-                def.value = nv;
-            } else {
-                const deltaStr = delta >= 0 ? ` + ${delta}` : ` - ${-delta}`;
-                newExpr = `(${def.expr})${deltaStr}`;
-                def.value = evaluateExpression(newExpr, b.scope.vars, globalVars);
-            }
-            
-            def.expr = newExpr;
-            b.refresh();
-            b.mesh.updateMatrixWorld(true);
-        }
-    }
-    recordAction();
-}
-function setBatchDelta(varName, newDelta) { const old = batchDeltas.get(varName)||0; applyBatchDelta(varName, newDelta-old); batchDeltas.set(varName, newDelta); }
-function resetBatchDelta(varName) { const old = batchDeltas.get(varName)||0; applyBatchDelta(varName, -old); batchDeltas.set(varName, 0); }
-function resetAllBatchDeltas() { for (let v of batchDeltas.keys()) resetBatchDelta(v); renderVariablesForBlock(selectedBlock); }
-
-function syncStepToBlocks(varName, step) {
-    for (let b of selectedBlocksSet) {
-        const def = b.scope.vars.get(varName); if (!def) continue;
-        if (def.step !== step) { stopAutoInc(false, varName, 0, null); }
-        def.step = step; let cur = def.value; let rounded = Math.round(cur/step)*step;
-        if (Math.abs(rounded-cur) > 1e-8) { def.expr = rounded.toString(); def.value = rounded; b.refresh(); }
-    }
-    recordAction();
-}
-
-function renderBatchPanel() {
-    const groups = {
-        '位移': ['v.xpos','v.ypos','v.zpos','v.xbasepos','v.ybasepos','v.zbasepos'],
-        '缩放': ['v.scale','v.extend_scale','v.extend_xrot','v.extend_yrot'],
-        '旋转': ['v.xrot','v.yrot','v.zrot','v.rotatex','v.rotatey','v.rotatez']
-    };
-
-    // 核心变量集合（与 groups 中的完全一致）
-    const coreSet = new Set([
-        'v.xpos','v.ypos','v.zpos','v.xbasepos','v.ybasepos','v.zbasepos',
-        'v.scale','v.extend_scale','v.extend_xrot','v.extend_yrot',
-        'v.xrot','v.yrot','v.zrot','v.rotatex','v.rotatey','v.rotatez'
-    ]);
-
-    const blocksArray = Array.from(selectedBlocksSet);
-    // 计算所有方块共有的自定义变量（v.开头且非核心）
-    let commonVars = null;
-    for (let b of blocksArray) {
-        const vars = new Set();
-        for (let [name] of b.scope.vars) {
-            if (name.startsWith('v.') && !coreSet.has(name)) {
-                vars.add(name);
-            }
-        }
-        if (commonVars === null) {
-            commonVars = vars;
-        } else {
-            commonVars = new Set([...commonVars].filter(v => vars.has(v)));
-        }
-    }
-
-    // 生成自定义变量 HTML
-    let customColHtml = '';
-    if (commonVars && commonVars.size > 0) {
-        const sortedVars = Array.from(commonVars).sort();
-        // 按最后一个下划线之前的前缀分组（如 bone 组）
-        const prefixMap = new Map();
-        sortedVars.forEach(vn => {
-            const base = vn.slice(2); // 去掉 "v."
-            const lastUnderscore = base.lastIndexOf('_');
-            const prefix = lastUnderscore > 0 ? base.substring(0, lastUnderscore) : '其他';
-            if (!prefixMap.has(prefix)) prefixMap.set(prefix, []);
-            prefixMap.get(prefix).push(vn);
-        });
-
-        customColHtml = `<div class="batch-column"><div class="batch-column-title">📁 自定义变量</div>`;
-        for (let [prefix, varList] of prefixMap) {
-            varList.forEach(vn => {
-                const d = getDefaultRange(vn);
-                const step = d.step || 1;
-                const delta = batchDeltas.get(vn) || 0;
-                customColHtml += `<div class="batch-var-card">
-                    <div class="batch-var-header" data-batch-toggle-var="${vn}">
-                        <span class="batch-var-title">${vn.slice(2)}</span>
-                        <span class="var-expand">▼</span>
-                    </div>
-                    <div class="batch-var-details" data-batch-details="${vn}" style="display:none;">
-                        <div class="batch-control-row"><label>增量</label><input type="number" class="batch-number" data-batch-input="${vn}" value="${delta.toFixed(6)}" step="${step}"></div>
-                        <div class="batch-control-row"><label>步长</label><input type="number" class="batch-step-input" data-batch-step="${vn}" value="${step}" step="any"></div>
-                        <div class="batch-control-row"><label>滑块</label><input type="range" class="batch-slider" data-batch-slider="${vn}" min="${d.min}" max="${d.max}" step="${step}" value="${delta}"></div>
-                        <div class="batch-control-row"><button class="batch-reset-btn" data-batch-reset="${vn}">重置</button></div>
-                        <div class="batch-hint">实时预览</div>
-                    </div>
-                </div>`;
-            });
-        }
-        customColHtml += `</div>`;
-    }
-
-    // 整体布局
-    let h = `<div class="batch-panel">
-        <div class="batch-title"><span>✏️ 批量修改 (${selectedBlocksSet.size})</span>
-        <button class="batch-reset-all" id="batchResetAllBtn">重置全部</button></div>
-        <div class="batch-three-columns">`;
-
-    // 固定三列
-    for (let [gn, vars] of Object.entries(groups)) {
-        h += `<div class="batch-column"><div class="batch-column-title">📁 ${gn}</div>`;
-        for (let vn of vars) {
-            const d = getDefaultRange(vn);
-            const step = d.step || 1;
-            const delta = batchDeltas.get(vn) || 0;
-            h += `<div class="batch-var-card">
-                <div class="batch-var-header" data-batch-toggle-var="${vn}">
-                    <span class="batch-var-title">${vn.slice(2)}</span>
-                    <span class="var-expand">▼</span>
-                </div>
-                <div class="batch-var-details" data-batch-details="${vn}" style="display:none;">
-                    <div class="batch-control-row"><label>增量</label><input type="number" class="batch-number" data-batch-input="${vn}" value="${delta.toFixed(6)}" step="${step}"></div>
-                    <div class="batch-control-row"><label>步长</label><input type="number" class="batch-step-input" data-batch-step="${vn}" value="${step}" step="any"></div>
-                    <div class="batch-control-row"><label>滑块</label><input type="range" class="batch-slider" data-batch-slider="${vn}" min="${d.min}" max="${d.max}" step="${step}" value="${delta}"></div>
-                    <div class="batch-control-row"><button class="batch-reset-btn" data-batch-reset="${vn}">重置</button></div>
-                    <div class="batch-hint">实时预览</div>
-                </div>
-            </div>`;
-        }
-        h += `</div>`;
-    }
-
-    // 添加自定义变量列
-    if (customColHtml) h += customColHtml;
-
-    h += `</div></div>`;
-    return h;
-}
-function attachBatchEvents() {
-    // 折叠/展开
-    document.querySelectorAll('[data-batch-toggle-var]').forEach(h => {
-        h.removeEventListener('click', toggleBatchVar);
-        h.addEventListener('click', toggleBatchVar);
-    });
-    function toggleBatchVar() {
-        const vn = this.dataset.batchToggleVar;
-        const det = document.querySelector(`.batch-var-details[data-batch-details="${vn}"]`);
-        if (!det) return;
-        const isHidden = det.style.display === 'none';
-        if (isHidden) {
-            // 可选：关闭同列其他卡片
-            const column = this.closest('.batch-column');
-            if (column) {
-                column.querySelectorAll('.batch-var-details').forEach(d => d.style.display = 'none');
-                column.querySelectorAll('.var-expand').forEach(e => e.textContent = '▼');
-            }
-            det.style.display = 'block';
-            this.querySelector('.var-expand').textContent = '▲';
-        } else {
-            det.style.display = 'none';
-            this.querySelector('.var-expand').textContent = '▼';
-        }
-    }
-
-    // 动态收集所有变量名
-    const varNames = new Set();
-    document.querySelectorAll('.batch-number[data-batch-input]').forEach(inp => {
-        varNames.add(inp.dataset.batchInput);
-    });
-
-    varNames.forEach(vn => {
-        const inp = document.querySelector(`.batch-number[data-batch-input="${vn}"]`);
-        const sld = document.querySelector(`.batch-slider[data-batch-slider="${vn}"]`);
-        const stepInp = document.querySelector(`.batch-step-input[data-batch-step="${vn}"]`);
-        const rst = document.querySelector(`.batch-reset-btn[data-batch-reset="${vn}"]`);
-
-        const upd = (nv) => {
-            nv = parseFloat(nv) || 0;
-            const st = parseFloat(stepInp?.value) || 1;
-            nv = Math.round(nv / st) * st;
-            const range = getDefaultRange(vn);
-            nv = Math.min(range.max, Math.max(range.min, nv));
-            setBatchDelta(vn, nv);
-            if (inp) inp.value = nv;
-            if (sld) sld.value = nv;
-        };
-
-        if (inp) inp.addEventListener('change', e => upd(e.target.value));
-        if (sld) sld.addEventListener('input', e => upd(e.target.value));
-        if (stepInp) stepInp.addEventListener('change', e => {
-            const st = parseFloat(e.target.value) || 1;
-            if (inp) inp.step = st;
-            if (sld) sld.step = st;
-            syncStepToBlocks(vn, st);
-        });
-        if (rst) rst.addEventListener('click', () => upd(0));
-    });
-
-    document.getElementById('batchResetAllBtn')?.addEventListener('click', resetAllBatchDeltas);
-}
-
-function getDefaultValueForVar(vn) {
-    if (vn === 'v.extend_xrot') return -90;
-    if (vn === 'v.scale' || vn === 'v.extend_scale') return 1;
-    return 0;
-}
-function resetVariable(varName, block) {
-    const defVal = getDefaultValueForVar(varName);
-    if (varName.startsWith('t.')) {
-        const key = varName.slice(2), g = globalVars.get(key);
-        if (g && isConstantExpr(g.def.expr)) { stopAutoInc(true, key, 0, null); g.def.expr = defVal.toString(); g.def.value = defVal; blocks.forEach(b=>b.refresh()); recordAction(); renderVariablesForBlock(selectedBlock); }
-        return;
-    }
-    const target = block || selectedBlock; if (!target) return;
-    const def = target.scope.vars.get(varName);
-    if (def && isConstantExpr(def.expr)) { stopAutoInc(false, varName, 0, null); def.expr = defVal.toString(); def.value = defVal; target.refresh(); recordAction(); updateGlobalVarsDependingOn(target, varName); renderVariablesForBlock(target); }
-}
-
-// ========== 分组辅助函数 ==========
-function groupByPrefix(vars, prefixType) {
-    const groups = new Map(), standalone = [];
-    for (let item of vars) {
-        const key = item.name.slice(2);
-        const idx = key.indexOf('_');
-        if (idx > 0) {
-            const p = key.substring(0, idx);
-            if (!groups.has(p)) groups.set(p, []);
-            groups.get(p).push(item);
-        } else standalone.push(item);
-    }
-    const finalGroups = [];
-    for (let [p, arr] of groups) if (arr.length >= 3) finalGroups.push({prefix: p, vars: arr}); else standalone.push(...arr);
-    return {groups: finalGroups, standalone};
-}
-
-function renderVarCard(v, blockId) {
-    const isConst = isConstantExpr(v.expr), cls = isConst?'constant':'non-constant', inpCls = isConst?'constant-input':'non-constant-input', exp = expandedVars.has(v.name);
-    return `<div class="var-card ${cls}" data-var="${v.name}" data-block-id="${blockId}">
-        <div class="var-header" data-toggle="${v.name}"><input class="assignment-input ${inpCls}" data-var="${v.name}" value="${escapeHtml(`${v.name} = ${v.expr}`)}"><span class="var-expand">${exp?'▲':'▼'}</span></div>
-        <div class="var-details" data-details="${v.name}" style="${exp?'display:block':'display:none'}">` + renderVarDetails(v.name, v, null) + `</div></div>`;
-}
-
-function renderVarDetails(name, def, sourceId) {
-    const isConst = isConstantExpr(def.expr);
-    let html = isConst ? `<div class="auto-inc-btns"><button class="inc-btn inc-up" data-var="${name}" data-dir="up">▲自增</button><button class="inc-btn inc-down" data-var="${name}" data-dir="down">▼自减</button><button class="inc-btn reset-btn" data-reset-var="${name}">⟳重置</button></div>
-    <div class="slider-container"><input type="range" class="var-slider" data-var="${name}" min="${def.rangeMin}" max="${def.rangeMax}" step="${def.step}" value="${def.value}"></div>
-    <div class="range-row"><div class="range-item">Min<input class="range-min" data-var="${name}" value="${def.rangeMin}"></div><div class="range-item">Max<input class="range-max" data-var="${name}" value="${def.rangeMax}"></div><div class="range-item">步长<input class="range-step" data-var="${name}" value="${def.step}"></div></div>` : '';
-    html += `<button class="delete-var" data-var="${name}">删除</button>`;
-    if (sourceId !== undefined) html += `<div style="font-size:10px;color:#64748b;">📌 ${sourceId||'无'}</div>`;
-    return html;
-}
-
-// ========== 渲染变量面板 ==========
-function renderVariablesForBlock(block) {
-    const cont = document.getElementById('varsContainer'), newC = document.getElementById('newVarContainer');
-    if (selectedBlocksSet.size > 1) { cont.innerHTML = `<div class="variables-left" style="width:100%;">${renderBatchPanel()}</div><div class="variables-right" style="display:none;"></div>`; newC.innerHTML = ''; attachBatchEvents(); return; }
-    if (!block) { cont.innerHTML = '<div class="empty-state">未选中任何方块<br>点击3D场景中的方块进行编辑</div>'; newC.innerHTML = ''; return; }
-
-    const vars = block.getVarList();
-    const localGrouped = {位移:[],缩放:[],旋转:[],自定义:[]};
-    const core = {位移:['v.xpos','v.ypos','v.zpos','v.xbasepos','v.ybasepos','v.zbasepos'],缩放:['v.scale','v.extend_scale','v.extend_xrot','v.extend_yrot'],旋转:['v.xrot','v.yrot','v.zrot','v.rotatex','v.rotatey','v.rotatez']};
-    vars.forEach(v => { let placed=false; for(let g in core) if(core[g].includes(v.name)) { localGrouped[g].push(v); placed=true; break; } if(!placed) localGrouped.自定义.push(v); });
-
-    const customItems = localGrouped.自定义.map(v => ({name: v.name, def: v}));
-    const customGroups = groupByPrefix(customItems, 'v.');
-
-    let globalHtml = '';
-    if (globalVars.size) {
-        const globalItems = Array.from(globalVars.entries()).map(([k,g]) => ({name: `t.${k}`, def: g.def, source: g.sourceBlockId}));
-        const globalGrouped = groupByPrefix(globalItems, 't.');
-        let inner = '';
-        globalGrouped.standalone.forEach(({name, def, source}) => {
-            inner += renderGlobalVarCard(name, def, source);
-        });
-        globalGrouped.groups.forEach(g => {
-            const gid = `global_${g.prefix}`, open = expandedVars.has(gid);
-            inner += `<div class="var-group" data-group="${gid}"><div class="group-header" data-group-toggle="${gid}"><span class="group-title">📁 t.${g.prefix}_ (${g.vars.length})</span><span class="group-toggle">${open?'▼':'▶'}</span></div><div class="group-content" data-group-content="${gid}" style="${open?'display:block':'display:none'}">`;
-            g.vars.forEach(({name, def, source}) => inner += renderGlobalVarCard(name, def, source));
-            inner += `</div></div>`;
-        });
-        globalHtml = `<div class="var-group" data-group="global_top"><div class="group-header" data-group-toggle="global_top"><span class="group-title">🌎 全局变量 (${globalVars.size})</span><span class="group-toggle">${expandedVars.has('global_top')?'▼':'▶'}</span></div><div class="group-content" data-group-content="global_top" style="${expandedVars.has('global_top')?'display:block':'display:none'}">${inner}</div></div>`;
-    }
-
-    let rightHtml = '';
-    ['位移','缩放','旋转'].forEach(g => {
-        if (!localGrouped[g].length) return;
-        const open = currentOpenGroup === g;
-        rightHtml += `<div class="var-group" data-group="${g}"><div class="group-header" data-group-toggle="${g}"><span class="group-title">📁 ${g}</span><span class="group-toggle">${open?'▼':'▶'}</span></div><div class="group-content" data-group-content="${g}" style="${open?'display:block':'display:none'}">`;
-        localGrouped[g].forEach(v => { rightHtml += renderVarCard(v, block.id); });
-        rightHtml += `</div></div>`;
-    });
-
-    let customHtml = '';
-    if (customGroups.standalone.length || customGroups.groups.length) {
-        const customOpen = currentOpenGroup === '自定义';
-        customHtml += `<div class="var-group" data-group="自定义"><div class="group-header" data-group-toggle="自定义"><span class="group-title">📁 自定义变量</span><span class="group-toggle">${customOpen?'▼':'▶'}</span></div><div class="group-content" data-group-content="自定义" style="${customOpen?'display:block':'display:none'}">`;
-        customGroups.standalone.forEach(({name, def}) => { customHtml += renderVarCard(def, block.id); });
-        customGroups.groups.forEach(g => {
-            const gid = `custom_${g.prefix}`, open = expandedVars.has(gid);
-            customHtml += `<div class="var-group" data-group="${gid}"><div class="group-header" data-group-toggle="${gid}"><span class="group-title">📁 v.${g.prefix}_ (${g.vars.length})</span><span class="group-toggle">${open?'▼':'▶'}</span></div><div class="group-content" data-group-content="${gid}" style="${open?'display:block':'display:none'}">`;
-            g.vars.forEach(({name, def}) => { customHtml += renderVarCard(def, block.id); });
-            customHtml += `</div></div>`;
-        });
-        customHtml += `</div></div>`;
-    }
-    let leftHtml = globalHtml + customHtml;
-    if (!leftHtml) leftHtml = '<div class="empty-state">暂无全局/自定义变量</div>';
-
-    cont.innerHTML = `<div class="variables-left">${leftHtml}</div><div class="variables-right">${rightHtml}</div>`;
-    newC.innerHTML = `<div class="new-var-row"><input type="text" class="new-var-input" id="newVarInput" placeholder="v.变量 = 值 / t.变量 = 值 (回车)"></div>`;
-    attachVariableEvents(block);
-    document.querySelectorAll('.group-header').forEach(h => {
-        h.removeEventListener('click', groupClick); h.addEventListener('click', groupClick);
-    });
-    function groupClick(e) {
-    const gn = this.dataset.groupToggle;
-    const cnt = document.querySelector(`.group-content[data-group-content="${gn}"]`);
-    if (!cnt) return;
-    const isOpen = cnt.style.display !== 'none';
-
-    if (isOpen) {
-        cnt.style.display = 'none';
-        this.querySelector('.group-toggle').textContent = '▶';
-        if (currentOpenGroup === gn) currentOpenGroup = null;
-        expandedVars.delete(gn);
-    } else {
-        // 关闭所有同级一级分组（位移、缩放、旋转、自定义变量 以及 全局变量顶级组）
-        const allTopGroups = document.querySelectorAll('.var-group[data-group="位移"], .var-group[data-group="缩放"], .var-group[data-group="旋转"], .var-group[data-group="自定义"], .var-group[data-group="global_top"]');
-        allTopGroups.forEach(g => {
-            const content = g.querySelector('.group-content');
-            if (content && content !== cnt) {
-                content.style.display = 'none';
-                g.querySelector('.group-toggle').textContent = '▶';
-            }
-        });
-
-        // 对于多级分组（如 custom_xxx, global_xxx），也要关闭它们的兄弟组
-        const parent = this.closest('.group-content')?.closest('.var-group');
-        if (parent) {
-            const parentGroupName = parent.dataset.group;
-            const siblings = document.querySelectorAll(`.var-group[data-group="${parentGroupName}"] > .group-content > .var-group`);
-            siblings.forEach(g => {
-                const c = g.querySelector('.group-content');
-                if (c && c !== cnt) {
-                    c.style.display = 'none';
-                    g.querySelector('.group-toggle').textContent = '▶';
-                }
-            });
-        }
-
-        cnt.style.display = 'block';
-        this.querySelector('.group-toggle').textContent = '▼';
-        // 记录当前打开的一级分组名（用于高亮等）
-        if (['位移','缩放','旋转','自定义'].includes(gn)) currentOpenGroup = gn;
-        expandedVars.add(gn);
-    }
-}
-
-function renderGlobalVarCard(name, def, source) {
-    const isConst = isConstantExpr(def.expr), cls = isConst?'constant':'non-constant', inpCls = isConst?'constant-input':'non-constant-input', exp = expandedVars.has(name);
-    return `<div class="var-card global ${cls}" data-var="${name}"><div class="var-header" data-toggle="${name}"><input class="assignment-input ${inpCls}" data-var="${name}" value="${escapeHtml(`${name} = ${def.expr}`)}"><span class="var-expand">${exp?'▲':'▼'}</span></div>
-        <div class="var-details" data-details="${name}" style="${exp?'display:block':'display:none'}">` + renderVarDetails(name, def, source) + `</div></div>`;
-}
-
-// ========== 事件绑定 ==========
-function attachVariableEvents(block) {
-    document.querySelectorAll('.var-card .var-header').forEach(h => { h.removeEventListener('click', toggleDetail); h.addEventListener('click', toggleDetail); });
-    function toggleDetail(e) {
-        // 如果点击的是输入框或按钮区域，不触发折叠
-        if (e.target.classList.contains('assignment-input') || e.target.closest('.auto-inc-btns') || e.target.closest('.slider-container')) return;
-        const vn = this.dataset.toggle;
-        const det = document.querySelector(`.var-details[data-details="${vn}"]`);
-        const exp = this.querySelector('.var-expand');
-        if (!det) return;
-        const isOpen = det.style.display === 'block';
-        if (isOpen) {
-            det.style.display = 'none';
-            if (exp) exp.textContent = '▼';
-            expandedVars.delete(vn);
-        } else {
-            // 找到当前卡片所属的父分组容器（.group-content）
-            const parentGroupContent = this.closest('.group-content');
-            if (parentGroupContent) {
-                // 关闭该分组内所有其他已展开的变量卡片
-                parentGroupContent.querySelectorAll('.var-details').forEach(d => d.style.display = 'none');
-                parentGroupContent.querySelectorAll('.var-expand').forEach(e => e.textContent = '▼');
-            }
-            det.style.display = 'block';
-            if (exp) exp.textContent = '▲';
-            expandedVars.add(vn);
-        }
-    }}
-    
-
-
-    document.querySelectorAll('.assignment-input').forEach(inp => inp.addEventListener('change', e => {
-        const vn = inp.dataset.var, parsed = parseAssignment(inp.value);
-        if (parsed && parsed.name === vn) {
-            if (vn.startsWith('t.')) { const g = globalVars.get(vn.slice(2)); if(g){ g.def.expr = parsed.expr; blocks.forEach(b=>b.refresh()); recordAction(); renderVariablesForBlock(selectedBlock); } }
-            else { const card = inp.closest('.var-card'), bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(tb){ tb.scope.setVarExpr(vn, parsed.expr); tb.refresh(); recordAction(); updateGlobalVarsDependingOn(tb, vn); renderVariablesForBlock(selectedBlock); } }
-        }
-    }));
-
-    document.querySelectorAll('.inc-up, .inc-down').forEach(btn => btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const vn = btn.dataset.var, delta = btn.dataset.dir==='up'?1:-1, isG = vn.startsWith('t.');
-        if (isG) { const g = globalVars.get(vn.slice(2)); if(g && isConstantExpr(g.def.expr)) toggleAutoInc(btn, true, null, vn.slice(2), delta * g.def.step); }
-        else { const card = btn.closest('.var-card'), bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(tb){ const d = tb.scope.vars.get(vn); if(d && isConstantExpr(d.expr)) toggleAutoInc(btn, false, tb, vn, delta * d.step); } }
-    }));
-
-    document.querySelectorAll('.var-slider').forEach(s => s.addEventListener('input', e => {
-        const vn = s.dataset.var, val = parseFloat(s.value), card = s.closest('.var-card'), inp = card?.querySelector('.assignment-input');
-        if (vn.startsWith('t.')) { const g = globalVars.get(vn.slice(2)); if(g){ stopAutoInc(true, vn.slice(2),0,null); g.def.expr = val.toString(); g.def.value = val; blocks.forEach(b=>b.refresh()); if(inp) inp.value = `${vn} = ${val}`; recordAction(); } }
-        else { const bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(tb){ const d = tb.scope.vars.get(vn); if(d){ stopAutoInc(false, vn,0,null); d.expr = val.toString(); d.value = val; tb.refresh(); if(inp) inp.value = `${vn} = ${val}`; recordAction(); updateGlobalVarsDependingOn(tb, vn); } } }
-    }));
-
-    document.querySelectorAll('.range-min, .range-max, .range-step').forEach(inp => inp.addEventListener('change', e => {
-        const vn = inp.dataset.var, isG = vn.startsWith('t.'); let newMin, newMax, newStep;
-        if (inp.classList.contains('range-min')) newMin = parseFloat(inp.value);
-        if (inp.classList.contains('range-max')) newMax = parseFloat(inp.value);
-        if (inp.classList.contains('range-step')) newStep = parseFloat(inp.value);
-        if (isG) {
-            const g = globalVars.get(vn.slice(2)); if (!g) return;
-            if (newStep !== undefined && g.def.step !== newStep) stopAutoInc(true, vn.slice(2), 0, null);
-            if (newMin !== undefined) g.def.rangeMin = newMin;
-            if (newMax !== undefined) g.def.rangeMax = newMax;
-            if (newStep !== undefined) g.def.step = newStep;
-            let cur = g.def.value;
-            if (cur < g.def.rangeMin) { g.def.expr = g.def.rangeMin.toString(); g.def.value = g.def.rangeMin; }
-            else if (cur > g.def.rangeMax) { g.def.expr = g.def.rangeMax.toString(); g.def.value = g.def.rangeMax; }
-            blocks.forEach(b=>b.refresh()); recordAction(); renderVariablesForBlock(selectedBlock);
-        } else {
-            const card = inp.closest('.var-card'), bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(!tb) return;
-            const d = tb.scope.vars.get(vn); if(!d) return;
-            if (newStep !== undefined && d.step !== newStep) { stopAutoInc(false, vn, 1, tb.id); stopAutoInc(false, vn, -1, tb.id); }
-            if (newMin !== undefined) d.rangeMin = newMin;
-            if (newMax !== undefined) d.rangeMax = newMax;
-            if (newStep !== undefined) d.step = newStep;
-            let cur = d.value;
-            if (cur < d.rangeMin) { d.expr = d.rangeMin.toString(); d.value = d.rangeMin; }
-            else if (cur > d.rangeMax) { d.expr = d.rangeMax.toString(); d.value = d.rangeMax; }
-            tb.refresh(); recordAction(); updateGlobalVarsDependingOn(tb, vn); renderVariablesForBlock(selectedBlock);
-        }
-    }));
-
-    document.querySelectorAll('.delete-var').forEach(btn => btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const vn = btn.dataset.var, isG = vn.startsWith('t.');
-        if (isG) {
-            const key = vn.slice(2);
-            showModal("确认删除", `确定删除全局变量 ${vn}?`, () => { stopAutoInc(true, key, 0, null); globalVars.delete(key); blocks.forEach(b=>b.refresh()); renderVariablesForBlock(selectedBlock); recordAction(); }, false);
-        } else {
-            const card = btn.closest('.var-card'), bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(!tb) return;
-            const coreList = ['xpos','ypos','zpos','xrot','yrot','zrot','scale','extend_scale','extend_xrot','extend_yrot','xbasepos','ybasepos','zbasepos','rotatex','rotatey','rotatez'];
-            if (vn.startsWith('v.') && coreList.includes(vn.slice(2))) { showModal("禁止删除", "不能删除核心变换变量", null, false); return; }
-            showModal("确认删除", `确定删除局部变量 ${vn}?`, () => { stopAutoInc(false, vn, 0, null); tb.scope.deleteVar(vn); tb.refresh(); renderVariablesForBlock(selectedBlock); recordAction(); updateGlobalVarsDependingOn(tb, vn); }, false);
-        }
-    }));
-
-    const newInput = document.getElementById('newVarInput');
-    if (newInput) {
-        newInput.removeEventListener('keydown', newVarHandler);
-        newInput.addEventListener('keydown', newVarHandler);
-        function newVarHandler(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const val = newInput.value.trim(), parsed = parseAssignment(val);
-                if (!parsed) { showModal("格式错误", "请使用: v.变量名 = 表达式 或 t.变量名 = 表达式", null, false); return; }
-                const { name, expr } = parsed;
-                if (name.startsWith('t.')) {
-                    const varKey = name.slice(2);
-                    if (globalVars.has(varKey)) { showModal("变量已存在", "全局变量已存在", null, false); return; }
-                    const defaultRange = getDefaultRange(name);
-                    globalVars.set(varKey, { def: new VarDef(expr, 0, defaultRange.min, defaultRange.max, 1), sourceBlockId: block.id });
-                    blocks.forEach(b => b.refresh());
-                    renderVariablesForBlock(block); recordAction(); newInput.value = '';
-                } else {
-                    if (block.scope.vars.has(name)) { showModal("变量已存在", "局部变量已存在", null, false); return; }
-                    const defaultRange = getDefaultRange(name);
-                    block.scope.addVar(name, expr, defaultRange.min, defaultRange.max, 1);
-                    renderVariablesForBlock(block); recordAction(); newInput.value = '';
-                }
-            }
-        }
-    }
-
-    document.querySelectorAll('.reset-btn').forEach(btn => btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const vn = btn.dataset.resetVar; if(!vn) return;
-        if (vn.startsWith('t.')) resetVariable(vn, null);
-        else { const card = btn.closest('.var-card'), bid = card?.dataset.blockId, tb = blocks.find(b=>b.id===bid); if(tb) resetVariable(vn, tb); }
-    }));
-}
-
-// ========== 自增自减 ==========
-function startAutoInc(blockId, isGlobal, varName, delta, btn) {
-    const key = isGlobal ? `global_${varName}_${delta}` : `${blockId}_${varName}_${delta}`;
-    if (activeAutoIncMap.has(key)) return;
-    const doInc = () => {
-        if (!activeAutoIncMap.has(key)) return;
-        if (isGlobal) {
-            const g = globalVars.get(varName); if (!g) return;
-            let nv = g.def.value + delta;
-            if (nv > g.def.rangeMax) nv = g.def.rangeMin;
-            else if (nv < g.def.rangeMin) nv = g.def.rangeMax;
-            const step = g.def.step;
-            const dec = (step.toString().includes('.') ? step.toString().split('.')[1].length : 0);
-            nv = parseFloat(nv.toFixed(dec));
-            g.def.expr = nv.toString(); g.def.value = nv; blocks.forEach(b=>b.refresh());
-            const card = document.querySelector(`.var-card[data-var="t.${varName}"]`);
-            if(card){ card.querySelector('.var-slider').value = nv; card.querySelector('.assignment-input').value = `t.${varName} = ${nv}`; }
-            recordAction();
-        } else {
-            const tb = blocks.find(b=>b.id===blockId); if(!tb) return;
-            const d = tb.scope.vars.get(varName); if(!d) return;
-            let nv = d.value + delta;
-            if (nv > d.rangeMax) nv = d.rangeMin;
-            else if (nv < d.rangeMin) nv = d.rangeMax;
-            const dec = (d.step.toString().includes('.') ? d.step.toString().split('.')[1].length : 0);
-            nv = parseFloat(nv.toFixed(dec));
-            d.expr = nv.toString(); d.value = nv; tb.refresh();
-            const card = document.querySelector(`.var-card[data-var="${varName}"][data-block-id="${blockId}"]`);
-            if(card){ card.querySelector('.var-slider').value = nv; card.querySelector('.assignment-input').value = `${varName} = ${nv}`; }
-            recordAction(); updateGlobalVarsDependingOn(tb, varName);
-        }
-    };
-    doInc(); const int = setInterval(doInc, 1); activeAutoIncMap.set(key, int); if(btn) btn.classList.add('active');
-}
-function stopAutoInc(isGlobal, varName, delta, blockId) {
-    for (let [k,i] of activeAutoIncMap) if ((isGlobal && k.startsWith(`global_${varName}_`)) || (!isGlobal && blockId && k===`${blockId}_${varName}_${delta}`)) { clearInterval(i); activeAutoIncMap.delete(k); }
-}
-function toggleAutoInc(btn, isGlobal, tb, varName, delta) {
-    const bid = tb?.id; const key = isGlobal ? `global_${varName}_${delta}` : `${bid}_${varName}_${delta}`;
-    if (activeAutoIncMap.has(key)) { stopAutoInc(isGlobal, varName, delta, bid); btn.classList.remove('active'); return; }
-    startAutoInc(bid, isGlobal, varName, delta, btn);
-}
-function updateGlobalVarsDependingOn(block, localVarName) {
-    let changed = false;
-    for (let [n, g] of globalVars) if (g.sourceBlockId === block.id) {
-        const sb = blocks.find(b=>b.id===g.sourceBlockId); if(!sb) continue;
-        let nv = isConstantExpr(g.def.expr) ? parseFloat(g.def.expr) : evaluateExpression(g.def.expr, sb.scope.vars, globalVars);
-        if (Math.abs(nv - g.def.value) > 1e-8) { g.def.value = nv; changed = true; }
-    }
-    if (changed) blocks.forEach(b=>b.refresh());
-}
-
-function toggleBlockSelection(block, multi) {
-    if (!multi) { selectedBlocksSet.clear(); selectedBlocksSet.add(block); selectBlock(block); }
-    else { if (selectedBlocksSet.has(block)) { selectedBlocksSet.delete(block); if (selectedBlocksSet.size===0) { selectedBlocksSet.add(block); selectBlock(block); } else selectBlock(Array.from(selectedBlocksSet)[0]); } else { selectedBlocksSet.add(block); selectBlock(block); } }
-    if (selectedBlocksSet.size>1) { batchDeltas.clear(); ['v.xpos','v.ypos','v.zpos','v.xbasepos','v.ybasepos','v.zbasepos','v.scale','v.extend_scale','v.extend_xrot','v.extend_yrot','v.xrot','v.yrot','v.zrot','v.rotatex','v.rotatey','v.rotatez'].forEach(v=>batchDeltas.set(v,0)); }
-    updateAxesVisibility(); renderVariablesForBlock(selectedBlock); blocks.forEach(b=>b.updateSelectionHighlight(selectedBlocksSet.has(b)));
-}
-
-// ========== 方块列表下拉菜单 ==========
-let activeDropdown = null, scrollListener = null;
-function updateDropdownPosition(btn) {
-    if (!activeDropdown || !btn) return;
-    const rect = btn.getBoundingClientRect();
-    activeDropdown.style.left = rect.left + 'px';
-    activeDropdown.style.top = (rect.bottom + 5) + 'px';
-    if (parseInt(activeDropdown.style.left) + activeDropdown.offsetWidth > window.innerWidth) activeDropdown.style.left = (window.innerWidth - activeDropdown.offsetWidth - 10) + 'px';
-}
-function showBlockDropdown(btn) {
-    if (activeDropdown) { activeDropdown.remove(); activeDropdown = null; }
-    if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; }
-    const menu = document.createElement('div'); menu.className = 'block-dropdown';
-    if (blocks.length === 0) menu.innerHTML = '<div class="block-dropdown-item">暂无方块</div>';
-    else {
-        blocks.forEach(b => {
-            const item = document.createElement('div'); item.className = 'block-dropdown-item';
-            if (selectedBlocksSet.has(b)) item.classList.add('selected');
-            item.innerHTML = `<span>${b.id} ${selectedBlocksSet.has(b) ? '✓' : ''}</span><div class="dropdown-actions"><button class="copy-block" data-id="${b.id}"> 📄 复制</button><button class="delete-block" data-id="${b.id}"> 🗑 删除</button><button class="bone-block" data-id="${b.id}" style="background:#8b5cf6;">✛</button></div>`;
-            const boneBtn = item.querySelector('.bone-block');
-            boneBtn.addEventListener('dblclick', (e) => { e.stopPropagation(); showParentSelector(b); menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } });
-            const copyBtn = item.querySelector('.copy-block');
-            copyBtn.addEventListener('click', (e) => { e.stopPropagation(); duplicateBlock(b); menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } });
-            const deleteBtn = item.querySelector('.delete-block');
-            deleteBtn.addEventListener('click', (e) => { e.stopPropagation(); removeBlock(b); menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } });
-            item.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') return; const isCtrl = e.ctrlKey || e.metaKey; toggleBlockSelection(b, isCtrl); menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } });
-            item.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleBlockSelection(b, true); menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } });
-            menu.appendChild(item);
-        });
-    }
-    document.body.appendChild(menu); activeDropdown = menu;
-    const rect = btn.getBoundingClientRect();
-    menu.style.left = rect.left + 'px'; menu.style.top = (rect.bottom + 5) + 'px';
-    if (parseInt(menu.style.left) + menu.offsetWidth > window.innerWidth) menu.style.left = (window.innerWidth - menu.offsetWidth - 10) + 'px';
-    const closeHandler = (e) => { if (!menu.contains(e.target) && e.target !== btn) { if (menu.parentNode) menu.remove(); activeDropdown = null; if (scrollListener) { window.removeEventListener('scroll', scrollListener); document.querySelector('.panel-content')?.removeEventListener('scroll', scrollListener); scrollListener = null; } document.removeEventListener('click', closeHandler); } };
-    setTimeout(() => { document.addEventListener('click', closeHandler); }, 10);
-    scrollListener = () => updateDropdownPosition(btn);
-    window.addEventListener('scroll', scrollListener);
-    const panelContent = document.querySelector('.panel-content');
-    if (panelContent) panelContent.addEventListener('scroll', scrollListener);
-}
-
-function showParentSelector(child) {
-    const candidates = blocks.filter(b => b.id !== child.id);
-    if (!candidates.length) return;
-    const menu = document.createElement('div'); menu.className = 'block-dropdown';
-    menu.style.cssText = 'top:50%;left:50%;transform:translate(-50%,-50%);position:fixed;z-index:1001;';
-    const isLight = document.body.classList.contains('light-mode');
-    const textColor = isLight ? '#0f172a' : 'white';
-    const bgColor = isLight ? 'rgba(255,255,255,0.5)' : '#162136';
-    menu.style.background = bgColor;
-    menu.style.backdropFilter = 'blur(8px)';
-    menu.style.border = isLight ? '1px solid rgba(0,0,0,0.1)' : '1px solid #3b82f6';
-    menu.innerHTML = `<div style="padding:8px 12px;border-bottom:1px solid ${isLight?'#cbd5e1':'#334155'};color:${textColor};">请选择父级方块 (双击)</div>`;
-    candidates.forEach(p => { const opt = document.createElement('div'); opt.className = 'block-dropdown-item'; opt.style.color = textColor; opt.textContent = p.id; opt.addEventListener('dblclick', () => { bindBone(child, p); menu.remove(); }); menu.appendChild(opt); });
-    const cancel = document.createElement('div'); cancel.className = 'block-dropdown-item'; cancel.style.color = textColor; cancel.textContent = '取消'; cancel.addEventListener('click', ()=>menu.remove());
-    menu.appendChild(cancel); document.body.appendChild(menu);
-}
-
-function bindBone(child, parent) {
-    const prefix = parent.id;
-    ensureGlobalVar(`${prefix}_xrot`, `v.xrot`, parent.id);
-    ensureGlobalVar(`${prefix}_yrot`, `v.yrot`, parent.id);
-    ensureGlobalVar(`${prefix}_zrot`, `v.zrot`, parent.id);
-    ensureGlobalVar(`${prefix}_px`, `v.xpos`, parent.id);
-    ensureGlobalVar(`${prefix}_py`, `v.ypos`, parent.id);
-    ensureGlobalVar(`${prefix}_pz`, `v.zpos`, parent.id);
-    child.scope.addVar('v.xbasepos_bone', '0', -100, 100, 0.1);
-    child.scope.addVar('v.ybasepos_bone', '1', -100, 100, 0.1);
-    child.scope.addVar('v.zbasepos_bone', '0', -100, 100, 0.1);
-    child.scope.addVar('v.parent_xrot', `t.${prefix}_xrot`, -180, 180, 1);
-    child.scope.addVar('v.parent_yrot', `t.${prefix}_yrot`, -180, 180, 1);
-    child.scope.addVar('v.parent_zrot', `t.${prefix}_zrot`, -180, 180, 1);
-    child.scope.addVar('v.p_cx', 'math.cos(v.parent_xrot)', -1, 1, 0.01);
-    child.scope.addVar('v.p_sx', 'math.sin(v.parent_xrot)', -1, 1, 0.01);
-    child.scope.addVar('v.p_cy', 'math.cos(v.parent_yrot)', -1, 1, 0.01);
-    child.scope.addVar('v.p_sy', 'math.sin(v.parent_yrot)', -1, 1, 0.01);
-    child.scope.addVar('v.p_cz', 'math.cos(v.parent_zrot)', -1, 1, 0.01);
-    child.scope.addVar('v.p_sz', 'math.sin(v.parent_zrot)', -1, 1, 0.01);
-    child.scope.addVar('v.pR00', 'v.p_cy*v.p_cz + v.p_sy*v.p_sx*v.p_sz', -2, 2, 0.01);
-    child.scope.addVar('v.pR01', 'v.p_cy*v.p_sz - v.p_sy*v.p_sx*v.p_cz', -2, 2, 0.01);
-    child.scope.addVar('v.pR02', '-v.p_sy*v.p_cx', -2, 2, 0.01);
-    child.scope.addVar('v.pR10', '-v.p_cx*v.p_sz', -2, 2, 0.01);
-    child.scope.addVar('v.pR11', 'v.p_cx*v.p_cz', -2, 2, 0.01);
-    child.scope.addVar('v.pR12', '-v.p_sx', -2, 2, 0.01);
-    child.scope.addVar('v.pR20', 'v.p_sy*v.p_cz - v.p_cy*v.p_sx*v.p_sz', -2, 2, 0.01);
-    child.scope.addVar('v.pR21', 'v.p_sy*v.p_sz + v.p_cy*v.p_sx*v.p_cz', -2, 2, 0.01);
-    child.scope.addVar('v.pR22', 'v.p_cy*v.p_cx', -2, 2, 0.01);
-    const px = `t.${prefix}_px`, py = `t.${prefix}_py`, pz = `t.${prefix}_pz`, offX = 'v.xbasepos_bone', offY = 'v.ybasepos_bone', offZ = 'v.zbasepos_bone';
-    child.scope.setVarExpr('v.xpos', `${px} + v.pR00*${offX} + v.pR01*${offY} + v.pR02*${offZ}`);
-    child.scope.setVarExpr('v.ypos', `${py} + v.pR10*${offX} + v.pR11*${offY} + v.pR12*${offZ}`);
-    child.scope.setVarExpr('v.zpos', `${pz} + v.pR20*${offX} + v.pR21*${offY} + v.pR22*${offZ}`);
-    child.refresh(); recordAction();
-    showModal("骨骼绑定", `已将 ${child.id} 绑定到 ${parent.id}（跟随移动+旋转）`, null, false);
-}
-
-function ensureGlobalVar(key, expr, sourceBlockId) {
-    if (!globalVars.has(key)) { 
-    const rg = getDefaultRange(`t.${key}`); 
-    globalVars.set(key, { def: new VarDef(expr, 0, rg.min, rg.max, rg.step), sourceBlockId: sourceBlockId }); 
-}
-    else { const g = globalVars.get(key); g.def.expr = expr; g.sourceBlockId = sourceBlockId; }
-}
-function escapeHtml(str) { return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
-function showModal(title, content, onConfirm = null, isTextarea = true) {
-    const modalDiv = document.createElement('div'); modalDiv.className = 'modal';
-    let innerHtml = `<div class="modal-content"><h3 style="color:#38bdf8;">${title}</h3>`;
-    if (isTextarea) innerHtml += `<textarea class="modal-input-text" id="modalInput" rows="5">${content || ''}</textarea>`;
-    else innerHtml += `<div class="preview-code" id="modalPreview">${content || ''}</div>`;
-    innerHtml += `<div class="modal-buttons"><button class="modal-btn" id="modalConfirm">确认</button><button class="modal-btn" id="modalCancel">取消</button></div></div>`;
-    modalDiv.innerHTML = innerHtml; document.body.appendChild(modalDiv);
-    const confirmBtn = modalDiv.querySelector('#modalConfirm'), cancelBtn = modalDiv.querySelector('#modalCancel'), input = modalDiv.querySelector('#modalInput');
-    confirmBtn.onclick = () => { const val = input ? input.value : null; modalDiv.remove(); if (onConfirm) onConfirm(val); };
-    cancelBtn.onclick = () => modalDiv.remove(); if (input) input.focus();
-}
-function parseAssignment(str) { const m = str.match(/^([vt]\.[a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.*)$/); if (m) return { name: m[1], expr: m[2].trim() }; return null; }
-// ==================== 导出命令（支持旗帜强制前缀） ====================
-let exportPrefix = localStorage.getItem('ex_export_prefix') || `execute  positioned ~-1.5~~-0.5 run playanimation @e[x=~,z=~,y=~,dx=1,dy=0,dz=0] animation.player.attack.positions _ 0 "`;
-let exportSuffix = localStorage.getItem('ex_export_suffix') || ` '方块编号：{id}'; "`;
-function savePrefixSuffix() { localStorage.setItem('ex_export_prefix', exportPrefix); localStorage.setItem('ex_export_suffix', exportSuffix); }
-
-function showCommandListModal() {
-    const modalDiv = document.createElement('div');
-    modalDiv.className = 'modal';
-    let html = `<div class="modal-content"><h3>✏️ 自定义命令前后缀</h3>
-        <div class="label-hint">前缀（可包含命令和固定文本）</div>
-        <input type="text" id="prefixInput" class="modal-input-text" value="${escapeHtml(exportPrefix)}">
-        <div class="label-hint">后缀（使用 {id} 作为方块ID占位符）</div>
-        <input type="text" id="suffixInput" class="modal-input-text" value="${escapeHtml(exportSuffix)}">
-        <div class="modal-buttons">
-            <button class="modal-btn" id="resetDefaultBtn">重置默认</button>
-            <button class="modal-btn" id="confirmExportBtn">生成命令列表</button>
-            <button class="modal-btn" id="cancelModalBtn">取消</button>
-        </div></div>`;
-    modalDiv.innerHTML = html;
-    document.body.appendChild(modalDiv);
-
-    const prefixInp = modalDiv.querySelector('#prefixInput');
-    const suffixInp = modalDiv.querySelector('#suffixInput');
-    const confirmBtn = modalDiv.querySelector('#confirmExportBtn');
-    const cancelBtn = modalDiv.querySelector('#cancelModalBtn');
-    const resetBtn = modalDiv.querySelector('#resetDefaultBtn');
-    const closeModal = () => modalDiv.remove();
-
-    resetBtn.onclick = () => {
-        prefixInp.value = `execute  positioned ~-1.5~~-0.5 run playanimation @e[x=~,z=~,y=~,dx=1,dy=0,dz=0] animation.player.attack.positions _ 0 "`;
-        suffixInp.value = ` '方块编号：{id}'; "`;
-    };
-
-    confirmBtn.onclick = () => {
-        exportPrefix = prefixInp.value.trim();
-        exportSuffix = suffixInp.value.trim();
-        savePrefixSuffix();
-        closeModal();
-
-        const listModal = document.createElement('div');
-        listModal.className = 'modal';
-        let listHtml = `<div class="modal-content"><h3>📋 命令列表</h3><div style="max-height:60vh; overflow-y:auto;">`;
-
-        if (blocks.length === 0) {
-            listHtml += '<div class="empty-state">暂无方块</div>';
-        } else {
-            for (let b of blocks) {
-                let varsStr = '';
-                for (let [name, def] of b.scope.vars.entries()) {
-                    if (name.startsWith('v.')) varsStr += `${name}=${def.expr}; `;
-                }
-                const owned = Array.from(globalVars.entries()).filter(([n, g]) => g.sourceBlockId === b.id);
-                for (let [gn, g] of owned) varsStr += `t.${gn}=${g.def.expr}; `;
-                const suffix = exportSuffix.replace(/{id}/g, b.id);
-                // 旗帜类型强制在变量列表前添加 '方块类型：旗帜';
-                let finalVarsStr = varsStr;
-                if (b.type === 'flag') {
-                    finalVarsStr = `'方块类型：旗帜'; ` + varsStr;
-                }
-                const cmdText = exportPrefix + finalVarsStr + suffix;
-                listHtml += `<div class="command-card">
-                    <div class="command-header">
-                        <span class="block-id-badge">📦 ${escapeHtml(b.id)} (${b.type === 'flag' ? '旗帜' : '立方体'})</span>
-                        <button class="copy-cmd-btn" data-block-id="${b.id}">📋 复制</button>
-                    </div>
-                    <pre class="cmd-preview">${escapeHtml(cmdText)}</pre>
-                </div>`;
-            }
-        }
-
-        listHtml += `</div><div class="modal-buttons">
-            <button class="modal-btn" id="copyAllBtn">📋 全部复制</button>
-            <button class="modal-btn" id="closeListBtn">关闭</button>
-        </div></div>`;
-
-        listModal.innerHTML = listHtml;
-        document.body.appendChild(listModal);
-
-        // 单个复制：直接从预览元素获取文本
-        listModal.querySelectorAll('.copy-cmd-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const card = btn.closest('.command-card');
-                const preview = card?.querySelector('.cmd-preview');
-                if (!preview) return;
-                const cmd = preview.textContent;
-                navigator.clipboard.writeText(cmd).then(() => {
-                    const orig = btn.innerText;
-                    btn.innerText = '✅ 已复制';
-                    setTimeout(() => btn.innerText = orig, 1500);
-                }).catch(() => {
-                    const orig = btn.innerText;
-                    btn.innerText = '❌ 失败';
-                    setTimeout(() => btn.innerText = orig, 1500);
-                });
-            });
-        });
-
-        const copyAllBtn = listModal.querySelector('#copyAllBtn');
-        if (copyAllBtn) {
-            copyAllBtn.addEventListener('click', () => {
-                const allCmds = Array.from(listModal.querySelectorAll('.cmd-preview'))
-                    .map(pre => pre.textContent)
-                    .join('\n');
-                navigator.clipboard.writeText(allCmds).then(() => {
-                    const orig = copyAllBtn.innerText;
-                    copyAllBtn.innerText = '✅ 已复制全部';
-                    setTimeout(() => copyAllBtn.innerText = orig, 1500);
-                });
-            });
-        }
-        listModal.querySelector('#closeListBtn').onclick = () => listModal.remove();
-    };
-    cancelBtn.onclick = closeModal;
-}
-document.getElementById('exportBtn').onclick = showCommandListModal;
-
-// ==================== 导入命令（自动识别旗帜标识） ====================
-function importFromCommands(text) {
-    const lines = text.split(/\r?\n/);
-    let current = '', inQuote = false, cmds = [];
-    for (let line of lines) {
-        if (!inQuote && line.includes('playanimation')) {
-            if (current) cmds.push(current);
-            current = line;
-            const qc = (line.match(/"/g) || []).length;
-            inQuote = qc % 2 === 1;
-        } else if (inQuote) {
-            current += '\n' + line;
-            const qc = (line.match(/"/g) || []).length;
-            if (qc % 2 === 1) inQuote = false;
-        } else if (current && !inQuote) {
-            cmds.push(current);
-            current = '';
-        }
-    }
-    if (current) cmds.push(current);
-
-    for (let cmd of cmds) {
-        if (!cmd.includes('playanimation')) continue;
-        const quoteMatch = cmd.match(/"([^"]*)"/);
-        if (!quoteMatch) continue;
-        const content = quoteMatch[1];
-        
-        // 检查是否包含旗帜标识
-        const isFlag = content.includes("'方块类型：旗帜'") || content.includes('"方块类型：旗帜"');
-        
-        const assignments = [];
-        const reg = /([vt])\.([a-zA-Z_][a-zA-Z0-9_]*)=([^;]+);/g;
-        let m;
-        while ((m = reg.exec(content)) !== null) {
-            assignments.push({ type: m[1], name: m[2], expr: m[3].trim() });
-        }
-        const idMatch = content.match(/['"]方块编号：([^'"]+)['"]/);
-        let rawId = idMatch ? idMatch[1] : "新方块";
-        const existIds = blocks.map(b => b.id);
-        let finalId = rawId, cnt = 0;
-        while (existIds.includes(finalId)) finalId = rawId + String.fromCharCode(97 + (cnt++ % 26));
-        
-        const M = [0,0,0,0,0,0,1,1,0,0,0,0,0];
-        const varMap = new Map();
-        assignments.forEach(a => { if (a.type === 'v') varMap.set(`v.${a.name}`, a.expr); });
-        const basic = ['xpos','ypos','zpos','xrot','yrot','zrot','scale','extend_scale','extend_xrot','extend_yrot','xbasepos','ybasepos','zbasepos'];
-        basic.forEach((name, idx) => {
-            const val = varMap.get(`v.${name}`);
-            if (val !== undefined && isConstantExpr(val)) M[idx] = parseFloat(val);
-        });
-        
-        // 根据 isFlag 决定创建类型
-        const newBlock = new Block(finalId, M, null, '#aaccff', isFlag ? 'flag' : 'cube');
-        assignments.forEach(a => {
-            const full = `${a.type}.${a.name}`;
-            if (a.type === 'v') {
-                if (newBlock.scope.vars.has(full)) newBlock.scope.setVarExpr(full, a.expr);
-                else newBlock.scope.addVar(full, a.expr, -10, 10, 0.01);
-            } else if (a.type === 't') {
-                if (!globalVars.has(a.name)) {
-                    const rg = getDefaultRange(`t.${a.name}`);
-                    globalVars.set(a.name, { def: new VarDef(a.expr, 0, rg.min, rg.max, 1), sourceBlockId: newBlock.id });
-                } else {
-                    globalVars.get(a.name).def.expr = a.expr;
-                }
-            }
-        });
-        newBlock.refresh();
-        addBlock(newBlock);
-    }
-    
-    for (let [n, g] of globalVars.entries()) {
-        const sb = blocks.find(b => b.id === g.sourceBlockId);
-        if (sb) {
-            let nv = isConstantExpr(g.def.expr) ? parseFloat(g.def.expr) : evaluateExpression(g.def.expr, sb.scope.vars, globalVars);
-            if (g.def.rangeMin !== undefined) {
-                if (nv > g.def.rangeMax) g.def.rangeMax = nv;
-                if (nv < g.def.rangeMin) g.def.rangeMin = nv;
-                nv = Math.min(g.def.rangeMax, Math.max(g.def.rangeMin, nv));
-            }
-            g.def.value = nv;
-        }
-    }
-    blocks.forEach(b => b.refresh());
-    if (selectedBlock) renderVariablesForBlock(selectedBlock);
-    showModal("导入完成", `成功创建 ${blocks.length} 个方块`, null, false);
-}
-document.getElementById('importBtn').onclick = () => showModal("导入数据", "粘贴 playanimation 命令文本", (txt) => { if (txt) importFromCommands(txt); }, true);
-
-// ==================== 材质菜单（支持多选批量） ====================
-const materialMenuDiv = document.createElement('div');
-materialMenuDiv.className = 'material-menu';
-materialMenuDiv.style.display = 'none';
-document.body.appendChild(materialMenuDiv);
-const colorPresets = ['#aaccff','#88aaff','#06b6d4','#8b5cf6','#f43f5e','#10b981','#facc15','#ffffff','#1e293b','#ef4444','#3b82f6','#eab308','#ec4899','#14b8a6','#a855f7','#ff7f50','#2dd4bf','#f97316','#6366f1','#94a3b8'];
-function buildMaterialMenu() {
-    materialMenuDiv.innerHTML = `<div class="menu-title">🎨 纯色预设</div><div class="color-palette">${colorPresets.map(c => `<div class="color-swatch" style="background:${c};" data-color="${c}"></div>`).join('')}</div><div class="menu-divider"></div><div class="menu-option" id="customTextureOption">🖼️ 自定贴图</div>`;
-    document.querySelectorAll('.color-swatch').forEach(sw => {
-        sw.addEventListener('click', e => {
-            e.stopPropagation();
-            const targetBlocks = selectedBlocksSet.size ? [...selectedBlocksSet] : (selectedBlock ? [selectedBlock] : []);
-            if (!targetBlocks.length) {
-                showModal("提示", "请先选中至少一个方块", null, false);
-                materialMenuDiv.style.display = 'none';
-                return;
-            }
-            targetBlocks.forEach(b => b.setSolidColor(sw.dataset.color));
-            recordAction();
-            materialMenuDiv.style.display = 'none';
-        });
-    });
-    const texOpt = materialMenuDiv.querySelector('#customTextureOption');
-    if (texOpt) {
-        texOpt.onclick = () => {
-            materialMenuDiv.style.display = 'none';
-            const targetBlocks = selectedBlocksSet.size ? [...selectedBlocksSet] : (selectedBlock ? [selectedBlock] : []);
-            if (!targetBlocks.length) {
-                showModal("提示", "请先选中至少一个方块", null, false);
-                return;
-            }
-            const fileInput = document.createElement('input');
-            fileInput.type = 'file';
-            fileInput.accept = 'image/*';
-            fileInput.onchange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const url = URL.createObjectURL(file);
-                targetBlocks.forEach(b => b.loadTexture(url));
-                recordAction();
-            };
-            fileInput.click();
-        };
-    }
-}
-document.getElementById('materialPresetBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const targetBlocks = selectedBlocksSet.size ? [...selectedBlocksSet] : (selectedBlock ? [selectedBlock] : []);
-    if (!targetBlocks.length) {
-        showModal("提示", "请先选中至少一个方块", null, false);
-        return;
-    }
-    buildMaterialMenu();
-    const rect = e.target.getBoundingClientRect();
-    materialMenuDiv.style.display = 'block';
-    materialMenuDiv.style.top = (rect.bottom + 5) + 'px';
-    materialMenuDiv.style.right = (window.innerWidth - rect.right - 5) + 'px';
-    if (window.innerWidth < 700) materialMenuDiv.style.right = '10px';
-    setTimeout(() => {
-        const close = (ev) => {
-            if (!materialMenuDiv.contains(ev.target) && ev.target !== e.target) {
-                materialMenuDiv.style.display = 'none';
-                document.removeEventListener('click', close);
-            }
-        };
-        document.addEventListener('click', close);
-    }, 10);
-});
-
-
-// ==================== 按钮事件 ====================
-document.getElementById('addBlockBtn').onclick = () => {
-    const modalDiv = document.createElement('div');
-    modalDiv.className = 'modal';
-    modalDiv.innerHTML = `
-        <div class="modal-content" style="max-width:300px; text-align:center;">
-            <h3 style="margin-bottom:1px;">选择方块类型</h3>
-            <button class="modal-btn" id="chooseCubeBtn" style="margin:8px;">❒方块.</button>
-            <button class="modal-btn" id="chooseFlagBtn" style="margin:8px;">🏳️旗帜</button>
-            <button class="modal-btn" id="cancelTypeBtn">☒关闭</button>
+    <button id="closeWelcomeModal">关闭</button>
+  </div>
+  <div class="tab-bar">
+   <div class="tab active" data-page="list">
+    列表
+   </div>
+   <div class="tab" data-page="control">
+    控制
+   </div>
+   <div class="tab" data-page="animation">
+    动画
+   </div>
+   <div class="tab" data-page="output">
+    输出
+   </div>
+   <div class="tab" data-page="file">
+    文件
+   </div>
+   <div class="tab" data-page="features">
+    功能
+   </div>
+   <div class="tab" data-page="settings">
+    设置
+   </div>
+  </div>
+  <div class="main-content">
+   <div class="preview-section fixed" id="previewSection">
+    <canvas id="canvas" width="600" height="300"></canvas>
+   </div>
+   <!-- 右侧面板容器 -->
+   <div class="right-panel-container">
+     <!-- 右上角：控制及其它功能 -->
+     <div class="page-content-container" id="pageContentContainer">
+    <div class="page-content active" id="page-list">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            模型列表
+          </div>
+          <div class="panel-actions">
+            <div class="model-type-select"><button class="model-type-btn active" data-type="block">方块</button> <button class="model-type-btn" data-type="stairs">楼梯</button> <button class="model-type-btn" data-type="slab">半砖</button> <button class="model-type-btn" data-type="banner">旗帜</button>
+            </div> <select id="defaultTex" class="tex-select"> <option value="diamond_block">钻石块</option> <option value="alex">Alex头颅</option> <option value="colored">分色图</option> <option value="custom_color">自定义颜色</option> </select> <input type="color" id="defaultCustomColor" class="color-picker" value="#ffffff" style="display: none;"> <button id="addModelBtn" class="btn btn-primary">+ 添加</button>
+          </div>
         </div>
-    `;
-    document.body.appendChild(modalDiv);
-    const closeModal = () => modalDiv.remove();
-    const createBlock = (type) => {
-        const defaultM = [0,0,0,0,0,0,1,1,-90,0,0,0,0];
-        let base = (type === 'flag') ? "Flag" : "Cube";
-        let id = base, idx = 1;
-        while (blocks.some(b => b.id === id)) id = base + (idx++).toString();
-        const newBlock = new Block(id, defaultM, null, '#aaccff', type);
-        addBlock(newBlock);
-        selectBlock(newBlock);
-        closeModal();
-    };
-    modalDiv.querySelector('#chooseCubeBtn').onclick = () => createBlock('cube');
-    modalDiv.querySelector('#chooseFlagBtn').onclick = () => createBlock('flag');
-    modalDiv.querySelector('#cancelTypeBtn').onclick = closeModal;
-};
-document.getElementById('fullscreenBtn').onclick = () => toggleFullscreen();
-document.addEventListener('fullscreenchange', () => {
-    const panel = document.getElementById('dataPanel');
-    panel.style.display = document.fullscreenElement ? 'none' : 'flex';
-});
-document.getElementById('hideNameBtn').addEventListener('click', () => {
-    hideNames = !hideNames;
-    blocks.forEach(b => { if (b.label) b.label.visible = !hideNames; });
-    document.getElementById('hideNameBtn').querySelector('span').textContent = hideNames ? '显示' : '隐藏';
-});
-document.getElementById('undoBtn').addEventListener('click', () => undo());
-document.getElementById('redoBtn').addEventListener('click', () => redo());
-document.getElementById('resetViewBtn').addEventListener('click', () => {
-    camera.position.set(8, 6, 10);
-    controls.target.set(0, 0, 0);
-    controls.update();
-});
-document.getElementById('blockMenuBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    showBlockDropdown(e.currentTarget);
-});
-
-// ==================== 键盘快捷键 ====================
-window.addEventListener('keydown', (e) => {
-    const activeEl = document.activeElement;
-    const isEditable = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable || activeEl.getAttribute('contenteditable') === 'true');
-    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); return; }
-    if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); return; }
-    if (e.ctrlKey && e.key === 'd' && !isEditable) { e.preventDefault(); duplicateSelectedBlocks(); return; }
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditable && !isMouseInPanel) { e.preventDefault(); deleteSelectedBlocks(); return; }
-    if (e.ctrlKey && e.shiftKey && (e.code === 'KeyE' || e.key === 'E') && !isEditable) { e.preventDefault(); showCommandListModal(); return; }
-    if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
-});
-
-// ==================== 3D场景初始化 ====================
-const container = document.getElementById('canvas-container');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x030617);
-scene.fog = new THREE.FogExp2(0x030617, 0.008);
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(8, 6, 10);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true; // 如需关闭阴影可改为 false
-container.appendChild(renderer.domElement);
-const labelRenderer = new CSS2DRenderer();
-labelRenderer.setSize(window.innerWidth, window.innerHeight);
-labelRenderer.domElement.style.position = 'absolute';
-labelRenderer.domElement.style.top = '0px';
-labelRenderer.domElement.style.left = '0px';
-labelRenderer.domElement.style.pointerEvents = 'none';
-container.appendChild(labelRenderer.domElement);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0, 0);
-controls.enablePan = true;
-controls.panSpeed = 1.0;
-controls.enableZoom = true;
-controls.zoomSpeed = 0.8;
-controls.rotateSpeed = 0.8;
-controls.enableDamping = true;
-controls.dampingFactor = 0.05;
-controls.touchRotate = true;
-controls.touchZoom = true;
-controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-controls.listenToKeyEvents(window);
-
-// 环境光
-const ambient = new THREE.AmbientLight(0x404060, 1);
-scene.add(ambient);
-// 主方向光（提供立体感和棱角）
-// 主方向光（提供立体感，从侧上方照射）
-const mainLight = new THREE.DirectionalLight(0xffffff, 0.9);
-mainLight.decay = 0;
-mainLight.castShadow = true;
-scene.add(mainLight);
-
-// 补光（从下方减弱暗部阴影）
-const fillLight = new THREE.DirectionalLight(0xaaccff, 0.5);
-fillLight.position.set(0, -1, 0);
-fillLight.decay = 0;
-scene.add(fillLight);
-// ==================== 主题切换 ====================
-let isLightMode = false;
-function applyTheme() {
-    const body = document.body;
-    if (isLightMode) {
-        body.classList.add('light-mode');
-        scene.background = new THREE.Color(0xeef2ff);
-        if (scene.fog) scene.fog = null;
-        ambient.intensity = 1.0;       // 提高环境光
-        mainLight.intensity = 1.0;     // 浅色模式稍亮
-        fillLight.intensity = 0.6;
-        document.getElementById('modeSwitchBtn').innerHTML = '<span>深色模式</span>';
-    } else {
-        body.classList.remove('light-mode');
-        scene.background = new THREE.Color(0x030617);
-        scene.fog = new THREE.FogExp2(0x030617, 0.008);
-        ambient.intensity = 0.8;       // 深色模式基础亮度
-        mainLight.intensity = 0.85;    // 避免过曝
-        fillLight.intensity = 0.5;
-        document.getElementById('modeSwitchBtn').innerHTML = '<span>浅色模式</span>';
-    }
-    updateAxesByDistance(true);
-}
-document.getElementById('modeSwitchBtn').addEventListener('click', () => {
-    isLightMode = !isLightMode;
-    applyTheme();
-});
-
-// 轴线与网格
-let axisGroup = null;
-let showAxes = true, showGrid = true, showTicks = true;
-let lastDistance = 0;
-function createDynamicAxesAndGrid(camDist) {
-    if (axisGroup) {
-        axisGroup.traverse(c => { if (c.isCSS2DObject && c.element) c.element.remove(); });
-        scene.remove(axisGroup);
-    }
-    axisGroup = new THREE.Group();
-    let maxLen = Math.min(200, Math.max(5, camDist * 1.5));
-    let step = 1;
-    const targetSteps = [0.5, 1, 2, 5, 10, 20, 50];
-    for (let s of targetSteps) if (maxLen / s <= 16 && maxLen / s >= 6) { step = s; break; }
-    const actualMax = Math.floor(maxLen / step) * step;
-    const ticks = [];
-    for (let v = -actualMax; v <= actualMax + 0.001; v += step) if (Math.abs(v) > 0.01) ticks.push(v);
-    const axes = [
-        { start: new THREE.Vector3(-actualMax,0,0), end: new THREE.Vector3(actualMax,0,0), label:'X', color:0xff6666 },
-        { start: new THREE.Vector3(0,-actualMax,0), end: new THREE.Vector3(0,actualMax,0), label:'Y', color:0x66ff66 },
-        { start: new THREE.Vector3(0,0,-actualMax), end: new THREE.Vector3(0,0,actualMax), label:'Z', color:0x66aaff }
-    ];
-    const isMobile = window.innerWidth <= 700;
-    const fontSize = isMobile ? '9px' : '12px';
-    const textColor = document.body.classList.contains('light-mode') ? '#0f172a' : '#e2e8f0';
-    axes.forEach(axis => {
-        if (showAxes) {
-            const points = [axis.start, axis.end];
-            const geo = new THREE.BufferGeometry().setFromPoints(points);
-            const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: axis.color }));
-            axisGroup.add(line);
-            const dir = new THREE.Vector3().subVectors(axis.end, axis.start).normalize();
-            const arrow = new THREE.ArrowHelper(dir, axis.end, 0.4, axis.color, 0.2, 0.1);
-            axisGroup.add(arrow);
-        }
-        if (showTicks) {
-            ticks.forEach(val => {
-                let pos = axis.label === 'X' ? new THREE.Vector3(val,0,0) : axis.label === 'Y' ? new THREE.Vector3(0,val,0) : new THREE.Vector3(0,0,val);
-                let tickDir = axis.label === 'X' ? new THREE.Vector3(0,0.1,0.1) : axis.label === 'Y' ? new THREE.Vector3(0.1,0,0.1) : new THREE.Vector3(0.1,0.1,0);
-                const tickGeo = new THREE.BufferGeometry().setFromPoints([pos, pos.clone().add(tickDir)]);
-                const tickLine = new THREE.Line(tickGeo, new THREE.LineBasicMaterial({ color: 0x88aaff }));
-                axisGroup.add(tickLine);
-                const div = document.createElement('div');
-                div.textContent = val.toFixed(1);
-                div.style.cssText = `color:${textColor};font-size:${fontSize};font-weight:bold;text-shadow:0 0 2px rgba(0,0,0,0.3);padding:0 2px;white-space:nowrap;`;
-                const labelObj = new CSS2DObject(div);
-                labelObj.position.copy(pos);
-                axisGroup.add(labelObj);
-            });
-        }
-    });
-    if (showGrid) {
-        const gridSize = actualMax * 2;
-        const divisions = ticks.length * 2;
-        const gridStep = gridSize / divisions;
-        for (let i = -divisions/2; i <= divisions/2; i++) {
-            const pos = i * gridStep;
-            if (Math.abs(pos) > actualMax) continue;
-            const pointsX = [new THREE.Vector3(-actualMax,0,pos), new THREE.Vector3(actualMax,0,pos)];
-            const geoX = new THREE.BufferGeometry().setFromPoints(pointsX);
-            const lineX = new THREE.Line(geoX, new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35 }));
-            axisGroup.add(lineX);
-            const pointsZ = [new THREE.Vector3(pos,0,-actualMax), new THREE.Vector3(pos,0,actualMax)];
-            const geoZ = new THREE.BufferGeometry().setFromPoints(pointsZ);
-            const lineZ = new THREE.Line(geoZ, new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35 }));
-            axisGroup.add(lineZ);
-        }
-    }
-    scene.add(axisGroup);
-}
-function updateAxesByDistance(force = false) {
-    const dist = camera.position.length();
-    if (force || Math.abs(dist - lastDistance) > 0.5) {
-        lastDistance = dist;
-        createDynamicAxesAndGrid(dist);
-    }
-}
-document.getElementById('showAxesCheckbox').addEventListener('change', (e) => { showAxes = e.target.checked; updateAxesByDistance(true); });
-document.getElementById('showGridCheckbox').addEventListener('change', (e) => { showGrid = e.target.checked; updateAxesByDistance(true); });
-document.getElementById('showTicksCheckbox').addEventListener('change', (e) => { showTicks = e.target.checked; updateAxesByDistance(true); });
-
-// 射线检测与点击选择
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let clickTimer = null;
-function onCanvasClick(event) {
-    if (event.target.closest('.data-panel') || event.target.closest('.top-bar')) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    blocks.forEach(b => { if (b.mesh) b.mesh.updateMatrixWorld(true); });
-    const allMeshes = blocks.flatMap(b => b.getMeshes());
-    const hits = raycaster.intersectObjects(allMeshes);
-    if (hits.length) {
-        const hit = hits[0].object;
-        const block = blocks.find(b => b.getMeshes().includes(hit));
-        if (block) {
-            if (clickTimer !== null) {
-                toggleBlockSelection(block, true);
-                clearTimeout(clickTimer);
-                clickTimer = null;
-            } else {
-                clickTimer = setTimeout(() => {
-                    toggleBlockSelection(block, event.ctrlKey || event.metaKey);
-                    clickTimer = null;
-                }, 200);
-            }
-        }
-    } else if (!event.ctrlKey) {
-        if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
-        selectedBlocksSet.clear();
-        selectBlock(null);
-        renderVariablesForBlock(null);
-    }
-}
-renderer.domElement.addEventListener('click', onCanvasClick);
-renderer.domElement.addEventListener('touchstart', e => {
-    let start = { x: e.touches[0].clientX, y: e.touches[0].clientY }, moved = false;
-    const onMove = me => {
-        if (Math.abs(me.touches[0].clientX - start.x) > 5 || Math.abs(me.touches[0].clientY - start.y) > 5) moved = true;
-    };
-    const onEnd = ee => {
-        document.removeEventListener('touchmove', onMove);
-        document.removeEventListener('touchend', onEnd);
-        if (!moved && !ee.target.closest('.data-panel') && !ee.target.closest('.top-bar')) {
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((ee.changedTouches[0].clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((ee.changedTouches[0].clientY - rect.top) / rect.height) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            blocks.forEach(b => { if (b.mesh) b.mesh.updateMatrixWorld(true); });
-            const allMeshes = blocks.flatMap(b => b.getMeshes());
-            const hits = raycaster.intersectObjects(allMeshes);
-            if (hits.length) {
-                const hitBlock = blocks.find(b => b.getMeshes().includes(hits[0].object));
-                if (hitBlock) toggleBlockSelection(hitBlock, false);
-            } else {
-                selectedBlocksSet.clear();
-                selectBlock(null);
-                renderVariablesForBlock(null);
-            }
-        }
-    };
-    document.addEventListener('touchmove', onMove);
-    document.addEventListener('touchend', onEnd);
-    e.preventDefault();
-}, { passive: false });
-
-// 动画循环
-function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-
-    // ---------- 灯光跟随摄像机（侧方偏移，避免正面过曝） ----------
-    const camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir);
-    const camRight = new THREE.Vector3().crossVectors(camDir, camera.up).normalize();
-
-    // 光源方向：摄像机前方 + 右偏 + 上偏
-    const lightDir = camDir.clone()
-        .add(camRight.clone().multiplyScalar(0.6))
-        .add(new THREE.Vector3(0, 0.5, 0))
-        .normalize();
-
-    // 光源位置：摄像机位置 + 光源方向 * 距离
-    mainLight.position.copy(camera.position).add(lightDir.clone().multiplyScalar(8));
-    mainLight.target.position.copy(camera.position).add(camDir.clone().multiplyScalar(10));
-    mainLight.target.updateMatrixWorld();
-
-    // 补光位置：从摄像机下方打来（也可固定，这里跟随摄像机位置偏移）
-    fillLight.position.copy(camera.position).add(new THREE.Vector3(0, -2, 0));
-
+        <div class="panel-body" style="padding: 0;">
+          <div id="modelList" class="model-list">
+            <div class="empty-state">
+              暂无模型
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page-content" id="page-control">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            参数控制
+          </div>
+          <div class="panel-actions" style="display: flex; align-items: center; gap: 8px;"><select id="modelTexSelect" class="tex-select"> <option value="diamond_block">钻石块</option> <option value="alex">Alex头颅</option> <option value="colored">分色图</option> <option value="custom_color">自定义颜色</option> </select> <input type="color" id="customColorPicker" class="color-picker" value="#ff0000" style="display: none;">
+          </div>
+        </div>
+        <div class="panel-body" id="controlsContainer">
+          <div class="empty-state">
+            请先在列表页面选择一个模型
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page-content" id="page-animation">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            Molang 编辑器
+          </div>
+          <div class="panel-actions"><button id="addPresetAnimationBtn" class="btn btn-secondary">添加预设动画</button> <button id="molangToggleBtn" class="btn btn-primary molang-toggle-btn"> <span>▶</span> 执行 </button>
+          </div>
+        </div>
+        <div class="panel-body" id="molangEditorContainer">
+          <div class="empty-state">
+            请先在列表页面选择一个模型
+          </div>
+        </div>
+      </div>
+      <div id="presetAnimationsContainer">
+        <!-- 预设动画编辑栏将动态添加到这里 -->
+      </div>
+    </div>
+    <div class="page-content" id="page-output">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            动画指令
+          </div>
+          <div class="panel-actions"><button id="copyCmdBtn" class="btn btn-primary">复制</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding: 0;">
+          <pre id="cmdOutput" class="code-output">// 动画指令将显示在这里</pre>
+        </div>
+      </div>
+    </div>
+    <div class="page-content" id="page-file">
+      <div class="panel">
+     <div class="panel-header">
+      <div class="panel-title">
+       文件操作
+      </div>
+     </div>
+     <div class="panel-body">
+      <div style="display: flex; flex-direction: column; gap: 12px;"><button id="saveBtn" class="btn btn-primary" style="text-align: left;">💾 保存当前数据</button> <button id="importBtn" class="btn btn-secondary" style="text-align: left;">📂 导入数据</button> <button id="exportBtn" class="btn btn-success" style="text-align: left;">📋 文本导出</button>
+      </div>
+     </div>
+    </div>
+    </div>
+    <div class="page-content" id="page-features">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            功能
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="feature-section">
+            <h3 style="margin-top: 0; margin-bottom: 12px;">模型组</h3>
+            <div style="display: flex; flex-direction: column; gap: 8px;"><button id="createGroupBtn" class="btn btn-primary" style="text-align: left;">创建模型组</button> <button id="deleteGroupBtn" class="btn btn-danger" style="text-align: left;">删除模型组</button>
+            </div>
+          </div>
+          <div class="feature-section" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+            <h3 style="margin-top: 0; margin-bottom: 12px;">骨骼</h3>
+            <div style="display: flex; flex-direction: column; gap: 8px;"><button id="addBoneBtn" class="btn btn-primary" style="text-align: left;">+ 添加骨骼</button> <button id="deleteBoneBtn" class="btn btn-danger" style="text-align: left;">- 删除骨骼</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page-content" id="page-settings">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            设置
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="setting-item"><span class="setting-label">浅色模式</span>
+            <div class="toggle" id="themeToggle"></div>
+          </div>
+          <div class="setting-item"><span class="setting-label">方块选中高光</span>
+            <div class="toggle active" id="selectionHighlightToggle"></div>
+          </div>
+          <div class="setting-item"><span class="setting-label">视图选中</span>
+            <div class="toggle" id="viewSelectionToggle"></div>
+          </div>
+          <div class="setting-item"><span class="setting-label">适应手机</span>
+            <div class="toggle" id="mobileAdaptToggle"></div>
+          </div>
+          <div class="setting-item"><span class="setting-label">专注电脑的横版UI</span>
+            <div class="toggle" id="horizontalUIToggle"></div>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">Molang执行速率 (FPS)</span>
+            <div class="step-input-group">
+              <input type="number" id="molangFps" min="1" max="120" step="1" value="30" />
+            </div>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">屏幕动画</span>
+            <div class="toggle active" id="screenAnimationToggle"></div>
+          </div>
+          <div class="setting-item step-settings-toggle">
+            <span class="setting-label">调整步长</span>
+            <div class="toggle" id="stepSettingsToggle"></div>
+          </div>
+          <div class="step-settings-panel" id="stepSettingsPanel">
+            <div class="step-category">
+              <h4>位置类 (pos)</h4>
+              <div class="step-input-group">
+                <label>xpos/ypos/zpos 步长:</label>
+                <input type="number" id="posStep" min="0.01" max="10" step="0.01" value="0.1" />
+              </div>
+              <div class="step-input-group">
+                <label>最小值:</label>
+                <input type="number" id="posMin" step="0.1" value="-100" />
+              </div>
+          <div class="step-input-group">
+            <label>最大值:</label>
+            <input type="number" id="posMax" step="0.1" value="100" />
+          </div>
+        </div>
+        <div class="step-category">
+          <h4>基点位置类 (basepos)</h4>
+          <div class="step-input-group">
+            <label>xbasepos/ybasepos/zbasepos 步长:</label>
+            <input type="number" id="baseposStep" min="0.01" max="10" step="0.01" value="0.1" />
+          </div>
+          <div class="step-input-group">
+            <label>最小值:</label>
+            <input type="number" id="baseposMin" step="0.1" value="-100" />
+          </div>
+          <div class="step-input-group">
+            <label>最大值:</label>
+            <input type="number" id="baseposMax" step="0.1" value="100" />
+          </div>
+        </div>
+        <div class="step-category">
+          <h4>骨骼位置类 (bonebasepos)</h4>
+          <div class="step-input-group">
+            <label>骨骼位移 步长:</label>
+            <input type="number" id="boneBaseposStep" min="0.01" max="10" step="0.01" value="0.1" />
+          </div>
+          <div class="step-input-group">
+            <label>最小值:</label>
+            <input type="number" id="boneBaseposMin" step="0.1" value="-10" />
+          </div>
+          <div class="step-input-group">
+            <label>最大值:</label>
+            <input type="number" id="boneBaseposMax" step="0.1" value="10" />
+          </div>
+        </div>
+        <div class="step-category">
+          <h4>旋转类 (rot)</h4>
+          <div class="step-input-group">
+            <label>xrot/yrot/zrot 步长:</label>
+            <input type="number" id="rotStep" min="0.1" max="90" step="0.1" value="1" />
+          </div>
+          <div class="step-input-group">
+            <label>最小值:</label>
+            <input type="number" id="rotMin" step="0.1" value="-180" />
+          </div>
+          <div class="step-input-group">
+            <label>最大值:</label>
+            <input type="number" id="rotMax" step="0.1" value="180" />
+          </div>
+          <div class="step-input-group">
+            <label>extend_xrot/extend_yrot 步长:</label>
+            <input type="number" id="extendRotStep" min="0.1" max="90" step="0.1" value="1" />
+          </div>
+        </div>
+        <div class="step-category">
+          <h4>缩放类 (scale)</h4>
+          <div class="step-input-group">
+            <label>scale 步长:</label>
+            <input type="number" id="scaleStep" min="0.01" max="1" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>最小值:</label>
+            <input type="number" id="scaleMin" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>最大值:</label>
+            <input type="number" id="scaleMax" step="0.01" value="10" />
+          </div>
+          <div class="step-input-group">
+            <label>xzscale/yscale 步长:</label>
+            <input type="number" id="xzscaleStep" min="0.01" max="1" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>xzscale/yscale 最小值:</label>
+            <input type="number" id="xzscaleMin" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>xzscale/yscale 最大值:</label>
+            <input type="number" id="xzscaleMax" step="0.01" value="10" />
+          </div>
+          <div class="step-input-group">
+            <label>extend_scale 步长:</label>
+            <input type="number" id="extendScaleStep" min="0.01" max="1" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>extend_scale 最小值:</label>
+            <input type="number" id="extendScaleMin" step="0.01" value="0.01" />
+          </div>
+          <div class="step-input-group">
+            <label>extend_scale 最大值:</label>
+            <input type="number" id="extendScaleMax" step="0.01" value="10" />
+          </div>
+        </div>
+      </div>
+      <div class="setting-item"><span class="setting-label">切换版本</span> <button class="btn btn-primary" id="versionSwitchBtn">切换到Extend版</button>
+      </div>
+     </div>
+    </div>
+    </div>
+     <!-- 右下角：模型列表 -->
+     <div class="horizontal-sidebar" id="horizontalSidebar" style="display: none;">
+       <div class="panel" style="border: none; background: transparent;">
+         <div class="panel-header">
+           <div class="panel-title">
+             模型列表
+           </div>
+           <div class="panel-actions">
+             <div class="model-type-select"><button class="model-type-btn active" data-type="block">方块</button> <button class="model-type-btn" data-type="stairs">楼梯</button> <button class="model-type-btn" data-type="slab">半砖</button> <button class="model-type-btn" data-type="banner">旗帜</button>
+             </div> <select id="sidebarDefaultTex" class="tex-select"> <option value="diamond_block">钻石块</option> <option value="alex">Alex头颅</option> <option value="colored">分色图</option> <option value="custom_color">自定义颜色</option> </select> <input type="color" id="sidebarDefaultCustomColor" class="color-picker" value="#ffffff" style="display: none;"> <button id="sidebarAddModelBtn" class="btn btn-primary">+ 添加</button>
+           </div>
+         </div>
+         <div class="panel-body" style="padding: 0;">
+           <div id="sidebarModelList" class="model-list">
+             <div class="empty-state">
+               暂无模型
+             </div>
+           </div>
+         </div>
+       </div>
+     </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="confirmModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title" id="confirmTitle">
+      确认
+     </div>
+    </div>
+    <div class="modal-body">
+     <p id="confirmMessage">确定要执行此操作吗？</p>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="confirmCancel">取消</button> <button class="btn btn-primary" id="confirmOk">确定</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="saveModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      保存数据
+     </div>
+    </div>
+    <div class="modal-body"><input type="text" class="input-field" id="saveNameInput" placeholder="输入保存名称">
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="saveCancel">取消</button> <button class="btn btn-primary" id="saveOk">保存</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="importModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      导入数据
+     </div>
+    </div>
+    <div class="modal-body">
+     <div class="save-list" id="importList"></div>
+     <div style="position: relative;"><textarea class="input-field" id="importTextarea" rows="4" placeholder="粘贴/导入输出格式动画指令或导出格式文本（仅txt文件或文本）"></textarea> <input type="file" id="importFileInput" accept=".txt" style="display: none;"> <button class="btn btn-secondary" id="importFileBtn" style="position: absolute; bottom: 8px; right: 8px;">📤 上传文件</button>
+     </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="importCancel">取消</button> <button class="btn btn-primary" id="importOk">导入</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="exportModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      文本导出
+     </div>
+    </div>
+    <div class="modal-body"><textarea class="input-field" id="exportTextarea" rows="10" readonly></textarea>
+    </div>
+    <div class="modal-footer" style="justify-content: space-between;"><button class="btn btn-secondary" id="exportDownload">📥 下载为TXT</button>
+     <div style="display: flex; gap: 8px;"><button class="btn btn-outline" id="exportClose">关闭</button> <button class="btn btn-primary" id="exportCopy">复制</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="createGroupModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      创建模型组
+     </div>
+    </div>
+    <div class="modal-body">
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">模型组名称</label> <input type="text" class="input-field" id="groupNameInput" placeholder="输入模型组名称">
+     </div>
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">选择模型</label>
+      <div class="save-list" id="groupModelList"></div>
+     </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="createGroupCancel">取消</button> <button class="btn btn-primary" id="createGroupOk">确定</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="copyModelModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      复制模型
+     </div>
+    </div>
+    <div class="modal-body">
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">新模型名称</label> <input type="text" class="input-field" id="copyModelName" placeholder="输入新模型名称">
+     </div>
+     <div style="margin-bottom: 12px;"><label style="display: flex; align-items: center; gap: 8px;"> <input type="checkbox" id="copyMolangCheckbox"> <span>不复制Molang</span> </label>
+     </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="copyModelCancel">取消</button> <button class="btn btn-primary" id="copyModelOk">复制</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="copyGroupModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      复制模型组
+     </div>
+    </div>
+    <div class="modal-body">
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">新模型组名称</label> <input type="text" class="input-field" id="copyGroupName" placeholder="输入新模型组名称">
+     </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="copyGroupCancel">取消</button> <button class="btn btn-primary" id="copyGroupOk">复制</button>
+    </div>
+   </div>
+  </div>
+  <div class="modal-overlay" id="presetAnimationModal">
+   <div class="modal">
+    <div class="modal-header">
+     <div class="modal-title">
+      添加预设动画
+     </div>
+    </div>
+    <div class="modal-body">
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">预设动画名称</label> <input type="text" class="input-field" id="presetAnimationName" placeholder="输入预设动画名称">
+     </div>
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">时间轴变量</label> <input type="text" class="input-field" id="timelineVariable" placeholder="输入变量名（如 v.time 或 t.animation）">
+     </div>
+     <div style="margin-bottom: 12px;"><label style="display: block; margin-bottom: 4px;">自增步长</label> <input type="number" class="input-field" id="incrementStep" value="1" step="0.1" min="0.1">
+     </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" id="presetAnimationCancel">取消</button> <button class="btn btn-primary" id="presetAnimationOk">确定</button>
+    </div>
+   </div>
+  </div>
+  <!-- 骨骼模态框 - 选择阶段使用 -->
+  <div class="modal-overlay" id="boneModal">
+   <div class="modal" style="max-width: 800px;">
+    <div class="modal-header">
+     <div class="modal-title" id="boneModalTitle">
+      添加骨骼 - 选择父级
+     </div>
+    </div>
+    <div class="modal-body" id="boneModalBody">
+     <!-- 内容将动态填充 -->
+    </div>
+    <div class="modal-footer" id="boneModalFooter">
+     <button class="btn btn-outline" id="boneCancel">取消</button>
+    </div>
+   </div>
+  </div>
   
+  <!-- 骨骼调试控制栏 - 底部浮动 -->
+  <div id="boneDebugPanel" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; border-top: 1px solid var(--border-color); padding: 25px; z-index: 5000; box-shadow: 0 -4px 20px rgba(0,0,0,0.5);">
+   <div style="max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+     <span style="font-weight: bold; font-size: 18px;">骨骼调试</span>
+     <div style="display: flex; gap: 12px;">
+      <button class="btn btn-outline" id="boneDebugCancel">取消</button>
+      <button class="btn btn-primary" id="boneDebugConfirm">确定</button>
+     </div>
+    </div>
     
-    updateAxesByDistance();
-    blocks.forEach(b => updateBlockLabel(b));
-    for (let block of selectedBlocksSet) {
-        if (block.selectionWireframe && block.selectionWireframe.visible) {
-            const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scale = new THREE.Vector3();
-            block.mesh.matrixWorld.decompose(pos, quat, scale);
-            block.selectionWireframe.position.copy(pos);
-            block.selectionWireframe.quaternion.copy(quat);
-            block.selectionWireframe.scale.copy(scale);
-        }
-    }
-    renderer.render(scene, camera);
-    labelRenderer.render(scene, camera);
-}
-animate();
-
-// 初始化默认方块
-createDynamicAxesAndGrid(camera.position.length());
-const defM = [0,0,0,0,0,0,1,1,-90,0,0,0,0];
-let base = "Cube", bid = base, idx = 1;
-while (blocks.some(b => b.id === bid)) bid = base + (idx++).toString();
-addBlock(new Block(bid, defM, null, '#aaccff', 'cube'));
-selectBlock(blocks[0]);
-applyTheme();
-
-// 面板拖拽调整高度
-const panel = document.getElementById('dataPanel');
-const resizeHandle = document.getElementById('resizeHandle');
-let isDraggingPanel = false, dragStartClientY = 0, dragStartHeight = 0;
-function onPointerDown(e) {
-    e.preventDefault();
-    isDraggingPanel = true;
-    dragStartClientY = e.clientY;
-    dragStartHeight = panel.offsetHeight;
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'ns-resize';
-    document.addEventListener('pointermove', onPointerMove);
-    document.addEventListener('pointerup', onPointerUp);
-}
-function onPointerMove(e) {
-    if (!isDraggingPanel) return;
-    const dy = e.clientY - dragStartClientY;
-    let newHeight = dragStartHeight - dy;
-    newHeight = Math.min(window.innerHeight * 0.85, Math.max(140, newHeight));
-    panel.style.height = newHeight + 'px';
-}
-function onPointerUp() {
-    isDraggingPanel = false;
-    document.body.style.userSelect = '';
-    document.body.style.cursor = '';
-    document.removeEventListener('pointermove', onPointerMove);
-    document.removeEventListener('pointerup', onPointerUp);
-}
-resizeHandle.addEventListener('pointerdown', onPointerDown);
-panel.style.height = '280px';
-</script>
-</body>
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+     <div>
+      <label style="display: block; margin-bottom: 8px; font-size: 14px;">骨骼 X 位移</label>
+      <div style="display: flex; gap: 12px; align-items: center;">
+       <input type="range" class="input-field" id="boneBxSlider" min="-5" max="5" step="0.1" style="flex: 1; height: 40px;">
+       <input type="number" class="input-field" id="boneBxInput" style="width: 100px; height: 40px;" step="0.1">
+      </div>
+     </div>
+     
+     <div>
+      <label style="display: block; margin-bottom: 8px; font-size: 14px;">骨骼 Y 位移</label>
+      <div style="display: flex; gap: 12px; align-items: center;">
+       <input type="range" class="input-field" id="boneBySlider" min="-5" max="5" step="0.1" style="flex: 1; height: 40px;">
+       <input type="number" class="input-field" id="boneByInput" style="width: 100px; height: 40px;" step="0.1">
+      </div>
+     </div>
+     
+     <div>
+      <label style="display: block; margin-bottom: 8px; font-size: 14px;">骨骼 Z 位移</label>
+      <div style="display: flex; gap: 12px; align-items: center;">
+       <input type="range" class="input-field" id="boneBzSlider" min="-5" max="5" step="0.1" style="flex: 1; height: 40px;">
+       <input type="number" class="input-field" id="boneBzInput" style="width: 100px; height: 40px;" step="0.1">
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script src="main.js"></script>
+  <script>
+    // 欢迎窗口功能
+    document.addEventListener('DOMContentLoaded', function() {document.addEventListener('DOMContentLoaded', function() {
+      const welcomeModal = document.getElementById('welcomeModal');const welcomeModal = document.getElementById('welcomeModal');
+      const closeButton = document.getElementById('closeWelcomeModal');const closeButton = document.getElementById('closeWelcomeModal');
+      
+      // 检查是否已经显示过欢迎窗口
+      const hasSeenWelcome = localStorage.getItem('hasSeenWelcome');const hasSeenWelcome = localStorage.getItem('hasSeenWelcome');
+      if (!hasSeenWelcome) {if (!hasSeenWelcome) {
+        welcomeModal.style.display = 'block';welcomeModal.style.display = 'block';
+      }
+      
+      // 关闭按钮功能
+      closeButton.addEventListener('click', function() {closeButton.addEventListener('click', function() {
+        welcomeModal.style.display = 'none';welcomeModal.style.display = 'none';
+        localStorage.setItem('hasSeenWelcome', 'true');localStorage.setItem('hasSeenWelcome', 'true');
+      });
+      
+      // 初始化模态框按钮
+      document.getElementById('copyModelCancel').addEventListener('click', hideCopyModelModal);document.getElementById('copyModelCancel').addEventListener('click', hideCopyModelModal);
+      document.getElementById('copyModelOk').addEventListener('click', copyModel);document.getElementById('copyModelOk').addEventListener('click', copyModel);
+      
+      document.getElementById('copyGroupCancel').addEventListener('click', hideCopyGroupModal);document.getElementById('copyGroupCancel').addEventListener('click', hideCopyGroupModal);
+      document.getElementById('copyGroupOk').addEventListener('click', copyGroup);document.getElementById('copyGroupOk').addEventListener('click', copyGroup);
+      
+      document.getElementById('createGroupCancel').addEventListener('click', hideCreateGroupModal);document.getElementById('createGroupCancel').addEventListener('click', hideCreateGroupModal);
+      document.getElementById('createGroupOk').addEventListener('click', createModelGroup);document.getElementById('createGroupOk').addEventListener('click', createModelGroup);
+    });
+  </script>
+ </body>
 </html>
